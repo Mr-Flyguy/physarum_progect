@@ -241,7 +241,7 @@ def build_protocol_dict() -> dict:
     verify_seed_disjointness(smoke=True)
     return {
         "schema_version": 3,
-        "status": "draft",
+        "status": "preregistered",
         "prior_pilot_note": {
             "performed_before_protocol": True,
             "tuning_seeds_used": [20000, 20009],
@@ -278,9 +278,9 @@ def build_protocol_dict() -> dict:
             "B_C1_shared_squares_trials": 8192,
             "B_C1_random_trials": 4096,
             "C_C2_trials": 4096,
-            "D1_trials": 4096,
-            "D3_trials": 4096,
-            "D4_trials": 1024,
+            "D1_trials": 8192,
+            "D3_trials": 8192,
+            "D4_trials": 8192,
             "D5_closures": 6,
             "D5_eval_trials_per_closure": 1024,
             "bootstrap_draws": BOOTSTRAP_DRAWS_FULL,

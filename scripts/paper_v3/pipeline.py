@@ -1051,10 +1051,7 @@ def run_pipeline(
                 write_csv(results_dir / f"tests_{fam}_PGdefault_C1.csv", rows)
 
             c2_h3_path = results_dir / "tests_H3_C2.csv"
-            c2_h3_rows = []
-            if c2_h3_path.is_file() and not provisional:
-                with c2_h3_path.open(newline="", encoding="utf-8") as fh:
-                    c2_h3_rows = [{**r, "difference_pp": float(r["difference_pp"]), "p_holm": float(r["p_holm"])} for r in csv.DictReader(fh)]
+            c2_h3_rows = _load_csv_floats(c2_h3_path) if (c2_h3_path.is_file() and not provisional) else []
 
             # Intact mean trip & energy diff vs AG (550 km primary reference)
             trip_cost_pct, energy_cost_pct = None, None
