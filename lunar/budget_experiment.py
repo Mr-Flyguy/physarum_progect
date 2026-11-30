@@ -18,12 +18,37 @@ from .surface import make_mask, write_csv, write_json
 STEPS = 350
 COUNTS = (1, 2, 3)
 ZONE_HALF_CELLS = 10
+DEFAULT_BUDGETS_KM = [500, 550]
 CENTRE_MARGIN_M = 5000
 REMOTE_M = 20000
 BOOTSTRAP_SEED = 761027
 BOOTSTRAP_DRAWS = 5000
 # Local projected metres. This location is fixed independently of the validation designs.
 FIXED_XY = (28440, -23760)
+
+
+def budget_options(config, budgets=None):
+    raw = dict(config.settings.get("budget") or {})
+    side = int(raw.get("square_side_cells", 2 * ZONE_HALF_CELLS + 1))
+    if side < 1 or side % 2 == 0:
+        raise ValueError("budget.square_side_cells должно быть нечётным положительным целым")
+    opts = dict(
+        budgets_km=list(budgets if budgets is not None else raw.get("budgets_km", DEFAULT_BUDGETS_KM)),
+        tolerance_fraction_below=float(raw.get("tolerance_fraction_below", BUDGET_TOLERANCE)),
+        guide_penalty=float(raw.get("guide_penalty", GUIDE_PENALTY)),
+        guide_range_m=float(raw.get("guide_range_m", GUIDE_RANGE_M)),
+        ring_separation_m=float(raw.get("ring_separation_m", RING_SEPARATION_M)),
+        square_side_cells=side,
+        zone_half_cells=(side - 1) // 2,
+    )
+    if not opts["budgets_km"] or len(set(opts["budgets_km"])) != len(opts["budgets_km"]) or not all(
+            np.isfinite(b) and b > 0 for b in opts["budgets_km"]):
+        raise ValueError("Укажите разные положительные конечные бюджеты в километрах")
+    if not (0 < opts["tolerance_fraction_below"] < 1):
+        raise ValueError("budget.tolerance_fraction_below должен быть в (0, 1)")
+    if opts["guide_penalty"] < 0 or opts["guide_range_m"] <= 0 or opts["ring_separation_m"] < 0:
+        raise ValueError("Недопустимые параметры штрафа или разнесения кольца в budget:")
+    return opts
 
 
 def common_footprints(surface, hull_m, trials, seed):
@@ -37,12 +62,12 @@ def common_footprints(surface, hull_m, trials, seed):
     return centres, fixed
 
 
-def geographic_scenarios(roads, width, centres, fixed):
+def geographic_scenarios(roads, width, centres, fixed, zone_half_cells=ZONE_HALF_CELLS):
     cells = np.array(sorted(roads.cell_roads), dtype=np.int64)
     unique, inverse = np.unique(centres.ravel(), return_inverse=True)
     locations = np.column_stack(np.divmod(unique, width))
     nearby = cKDTree(np.column_stack(np.divmod(cells, width))).query_ball_point(
-        locations, ZONE_HALF_CELLS, p=np.inf)
+        locations, zone_half_cells, p=np.inf)
     impacted = [set().union(*(roads.cell_roads[cells[j]] for j in ids)) for ids in nearby]
     trials = inverse.reshape(centres.shape)
     cache = {}
@@ -115,9 +140,9 @@ def detour_example(surface, net, origin, destination):
 def run(experiment, output, budgets, first_seed, nseeds, trials, failure_seed, area_seed):
     if min(nseeds, trials) < 1 or min(first_seed, failure_seed, area_seed) < 0:
         raise ValueError("Число испытаний и сетей должно быть положительным, seed — неотрицательным")
-    if len(set(budgets)) != len(budgets) or not all(np.isfinite(b) and b > 0 for b in budgets):
-        raise ValueError("Укажите разные положительные конечные бюджеты в километрах")
     surface, config = experiment.base, experiment.config
+    opts = budget_options(config, budgets)
+    budgets = opts["budgets_km"]
     routes, reference = reference_paths(surface, experiment.cache)
     route_options = [routes[key] for key in sorted(routes)]
     hull_m = station_hull_distance(surface, surface.allowed)
@@ -158,7 +183,7 @@ def run(experiment, output, budgets, first_seed, nseeds, trials, failure_seed, a
                                 trials_hit=hits, ca_km=(float(distances[:, ca].mean()) if ca is not None else None)))
         for damage, cuts, distances, lost, km in graph.scenarios(COUNTS, trials, failure_seed, None):
             record(damage, cuts, distances, lost, km, None if damage=="intact" else len(distances))
-        for result in geographic_scenarios(graph, surface.w, centres, fixed):
+        for result in geographic_scenarios(graph, surface.w, centres, fixed, opts["zone_half_cells"]):
             record(*result)
         if budget:
             stored[f"{method}_{seed}_{budget:g}"] = edges
@@ -166,7 +191,13 @@ def run(experiment, output, budgets, first_seed, nseeds, trials, failure_seed, a
             example[method] = edges
 
     def planned(method, seed, guide):
-        designs = budget_networks(surface, guide, reference, route_options, budgets)
+        designs = budget_networks(
+            surface, guide, reference, route_options, budgets,
+            tolerance=opts["tolerance_fraction_below"],
+            guide_range_m=opts["guide_range_m"],
+            guide_penalty=opts["guide_penalty"],
+            ring_separation_m=opts["ring_separation_m"],
+        )
         for budget, design in designs.items():
             feasible.append(dict(method=method, seed=seed, budget_km=budget, feasible=design is not None,
                                  length_km=design.length_km if design else None,
@@ -226,12 +257,14 @@ def run(experiment, output, budgets, first_seed, nseeds, trials, failure_seed, a
     write_json(output/"protocol.json", dict(steps=STEPS, agents=settings["agents"], first_seed=first_seed,
         seeds=nseeds, trials=trials, failure_seed=failure_seed, area_seed=area_seed, cuts=list(COUNTS),
         config_sha256=config.sha256, surface_signature=surface.signature(), versions=experiment.versions,
-        budget_km=budgets, tolerance_fraction_below=BUDGET_TOLERANCE, cell_m=surface.cell,
+        budget_km=budgets, tolerance_fraction_below=opts["tolerance_fraction_below"], cell_m=surface.cell,
         scout_margin_m=SCOUT_MARGIN_M, territory_falloff_m=TERRITORY_FALLOFF_M, remote_threshold_m=REMOTE_M,
-        guide_range_m=GUIDE_RANGE_M, guide_penalty=GUIDE_PENALTY, ring_separation_m=RING_SEPARATION_M,
-        centre_margin_m=CENTRE_MARGIN_M, square_side_cells=2*ZONE_HALF_CELLS+1, fixed_site_xy_m=FIXED_XY,
-        fixed_site_side_m=190, fixed_site_cells=fixed.tolist(), native_cost_route_pairs=list(sorted(routes)),
-        example=case, bootstrap_seed=BOOTSTRAP_SEED, bootstrap_draws=BOOTSTRAP_DRAWS,
+        guide_range_m=opts["guide_range_m"], guide_penalty=opts["guide_penalty"],
+        ring_separation_m=opts["ring_separation_m"], centre_margin_m=CENTRE_MARGIN_M,
+        square_side_cells=opts["square_side_cells"], square_side_m=opts["square_side_cells"]*surface.cell,
+        fixed_site_xy_m=FIXED_XY, fixed_site_side_m=190, fixed_site_cells=fixed.tolist(),
+        native_cost_route_pairs=list(sorted(routes)), example=case, bootstrap_seed=BOOTSTRAP_SEED,
+        bootstrap_draws=BOOTSTRAP_DRAWS,
         mandatory="all terminals connected after removing each individual road",
         primary="fraction of reachable terminal pairs after three common geographic squares",
         selection="minimum mean intact geometric distance among in-band unions; ties by length then route mask"))

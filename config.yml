@@ -74,3 +74,11 @@ local_dtm:
   path: data/raw/NAC_DTM_ARISTARCHU4.TIF
   scale_to_m: 1
   url: https://data.lroc.im-ldi.com/lroc/view_rdr_product/NAC_DTM_ARISTARCHU4
+
+budget:
+  budgets_km: [500, 550]
+  tolerance_fraction_below: 0.005
+  guide_penalty: 0.6
+  guide_range_m: 3000
+  ring_separation_m: 2400
+  square_side_cells: 21

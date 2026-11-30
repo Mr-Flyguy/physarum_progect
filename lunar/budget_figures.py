@@ -104,7 +104,8 @@ def plot_budget(experiment, output):
             for ax, (key, title, color) in zip(axes, pair):
                 edges = archive[key]
                 network = Network(set(map(tuple, edges.tolist())), set(s.nodes))
-                scenarios = geographic_scenarios(RoadGraph(s, network), s.w, centres, ())
+                scenarios = geographic_scenarios(
+                    RoadGraph(s, network), s.w, centres, (), (protocol["square_side_cells"] - 1) // 2)
                 sample = next(distances for _, cuts, distances, *_ in scenarios if cuts == 3)
                 panel(ax, f"{title} · {np.isfinite(sample).sum()} из {sample.size} пар", box, 25)
                 lines(ax, edges, color, 1.05)

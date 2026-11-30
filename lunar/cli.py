@@ -405,7 +405,7 @@ def cli(argv=None):
         if command == "experiment":
             sub.add_argument("--pilot-only", action="store_true")
         if command == "budget":
-            sub.add_argument("--budgets-km", type=float, nargs="+", default=[500, 550])
+            sub.add_argument("--budgets-km", type=float, nargs="+", default=None)
             sub.add_argument("--area-seed", type=int, default=73103)
         if command == "resilience":
             sub.add_argument("--skeleton-steps", type=int, nargs="+", metavar="STEP",

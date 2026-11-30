@@ -21,14 +21,14 @@ RING_SEPARATION_M = 2400
 BUDGET_TOLERANCE = 0.005
 
 
-def guided_surface(surface, guide):
+def guided_surface(surface, guide, guide_range_m=GUIDE_RANGE_M, guide_penalty=GUIDE_PENALTY):
     if guide is None:
         return surface
     occupied = np.zeros(surface.shape, dtype=bool)
     if guide:
         occupied.flat[np.asarray(sorted(guide), dtype=np.int32).ravel()] = True
     distance = distance_transform_edt(~occupied) * surface.cell if guide else np.inf
-    factor = 1 + GUIDE_PENALTY * np.minimum(distance / GUIDE_RANGE_M, 1)
+    factor = 1 + guide_penalty * np.minimum(distance / guide_range_m, 1)
     return Surface(surface.prepared, blocked=surface.blocked, cost=surface.cost * factor)
 
 
@@ -47,14 +47,15 @@ def lock_transition(graph, u, v):
     graph.data[start + offset] = np.inf
 
 
-def build_ring(surface, guide, order):
-    navigation = guided_surface(surface, guide)
+def build_ring(surface, guide, order, guide_range_m=GUIDE_RANGE_M, guide_penalty=GUIDE_PENALTY,
+               ring_separation_m=RING_SEPARATION_M):
+    navigation = guided_surface(surface, guide, guide_range_m=guide_range_m, guide_penalty=guide_penalty)
     graph = navigation.graphs()[0].copy()
     graph.sort_indices()
     occupied = np.zeros(surface.shape, dtype=bool)
     ring = set()
     for i, j in zip(order, order[1:]):
-        nearby = (distance_transform_edt(~occupied) * surface.cell <= RING_SEPARATION_M
+        nearby = (distance_transform_edt(~occupied) * surface.cell <= ring_separation_m
                   if ring else occupied)
         route, _ = _astar(graph.indptr, graph.indices, graph.data, surface.w, surface.nodes[i],
                           surface.nodes[j], surface.cell * navigation.min_weight, nearby.ravel())
@@ -102,11 +103,14 @@ def short_connections(surface, ring, routes):
     return [ranked[0], other] if other else [ranked[0]]
 
 
-def budget_networks(surface, guide, reference, routes, budgets_km, tolerance=BUDGET_TOLERANCE):
+def budget_networks(surface, guide, reference, routes, budgets_km, tolerance=BUDGET_TOLERANCE,
+                    guide_range_m=GUIDE_RANGE_M, guide_penalty=GUIDE_PENALTY,
+                    ring_separation_m=RING_SEPARATION_M):
     """Search all in-band unions of a closed trail, station routes and short connections."""
     if len(routes) > 15:
         raise ValueError("Полный перебор бюджетных сетей поддерживает до шести станций")
-    ring = build_ring(surface, guide, station_tour(reference))
+    ring = build_ring(surface, guide, station_tour(reference), guide_range_m=guide_range_m,
+                      guide_penalty=guide_penalty, ring_separation_m=ring_separation_m)
     if ring is None:
         return {b: None for b in budgets_km}
     attached = set(surface.nodes)
