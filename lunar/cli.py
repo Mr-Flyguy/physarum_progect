@@ -393,9 +393,9 @@ class Experiment:
 def cli(argv=None):
     parser = argparse.ArgumentParser(description="Сети маршрутов ровера для плато Аристарха")
     commands = parser.add_subparsers(dest="command", required=True)
-    for command in ("prepare", "baselines", "simulate", "experiment", "report", "resilience", "budget"):
+    for command in ("prepare", "baselines", "simulate", "experiment", "report", "resilience", "budget", "paper"):
         sub = commands.add_parser(command)
-        sub.add_argument("--config", type=Path, required=True)
+        sub.add_argument("--config", type=Path, required=(command != "paper"), default=Path("config.yml") if command == "paper" else None)
         if command in ("baselines", "simulate"):
             sub.add_argument("--scenario", choices=("base", "closure"), default="base")
         if command == "simulate":
@@ -411,6 +411,14 @@ def cli(argv=None):
             sub.add_argument("--ring-separation-m", type=float, default=None)
             sub.add_argument("--sensitivity", action="store_true",
                              help="дополнительно рассчитать sensitivity_separation.csv")
+        if command == "paper":
+            sub.add_argument("--smoke", action="store_true")
+            sub.add_argument("--stages", type=str, default=None)
+            sub.add_argument("--skip-optional", action="store_true")
+            sub.add_argument("--workers", type=int, default=None)
+            sub.add_argument("--fresh", action="store_true")
+            sub.add_argument("--pack", action="store_true")
+            sub.add_argument("--check-only", action="store_true")
         if command == "resilience":
             sub.add_argument("--skeleton-steps", type=int, nargs="+", metavar="STEP",
                              help="проверить скелет на этих шагах и обычный A* без резервирования")
@@ -426,6 +434,24 @@ def cli(argv=None):
             sub.add_argument("--failure-seed", type=int, default=2711, help="seed выбора повреждений")
             sub.add_argument("--output", type=Path, help="каталог таблиц и рисунка")
     args = parser.parse_args(argv)
+    if args.command == "paper":
+        from scripts.paper_v3.pipeline import run_pipeline, pack_results
+        from scripts.paper_v3.protocol import verify_seed_disjointness
+        verify_seed_disjointness(smoke=args.smoke)
+        repo_root = Path(__file__).resolve().parents[1]
+        results_dir = repo_root / ("results/budget_v3_smoke" if args.smoke else "results/budget_v3")
+        paper_dir = repo_root / ("paper_smoke" if args.smoke else "paper")
+        if args.pack and args.stages is None and not args.check_only and not args.fresh:
+            zip_path = pack_results(repo_root, results_dir, paper_dir, smoke=args.smoke)
+            print(f"Packed: {zip_path}", flush=True)
+            return 0
+        stages = [s.strip() for s in args.stages.split(",") if s.strip()] if args.stages else None
+        rc = run_pipeline(args.config, smoke=args.smoke, stages=stages, skip_optional=args.skip_optional,
+                          workers=args.workers, fresh=args.fresh, check_only=args.check_only)
+        if rc == 0 and args.pack:
+            zip_path = pack_results(repo_root, results_dir, paper_dir, smoke=args.smoke)
+            print(f"Packed: {zip_path}", flush=True)
+        return rc
     try:
         config = Config(args.config)
         if args.command == "prepare":

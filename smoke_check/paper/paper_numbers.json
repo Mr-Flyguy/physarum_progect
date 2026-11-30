@@ -1,0 +1,1055 @@
+{
+  "claim": {
+    "code": "B",
+    "text": "The Physarum-guided design is comparable to the A*-guided design (no significant H3 differences); versus terrain-only (0 significant gains) and MST/KMB (0 significant gains; 0 deficits in H4). At intact network, mean shortest-path length is +4.19% and weighted trip energy is +3.98% relative to AG.",
+    "h2_pass": false,
+    "h3_pos": 0,
+    "h3_neg": 0,
+    "c2_replicated": true,
+    "h6_pos": 0
+  },
+  "selected_PG": {
+    "variant_id": "pg_default",
+    "steps": 350,
+    "spawn_hull_margin_m": 10000,
+    "territory_falloff_m": 5000,
+    "food_range_m": 10000,
+    "exploration_noise_rad": 0.6,
+    "p_pool": 0.6,
+    "r_pool": 3000,
+    "is_default": true
+  },
+  "selected_AD": {
+    "variant_id": "ad_f2_r2500",
+    "f_div": 2.0,
+    "r_div": 2500
+  },
+  "key_comparisons": {
+    "H1_AG_U_k3_500": {
+      "difference_pp": -5.46875,
+      "ci_95_pp": [
+        -12.51953125,
+        1.5625
+      ],
+      "p_value": 0.16417910447761194,
+      "p_holm": 0.9950248756218906
+    },
+    "H1_MG_U_k3_500": {
+      "difference_pp": -7.03125,
+      "ci_95_pp": [
+        -14.0625,
+        1.5625
+      ],
+      "p_value": 0.12437810945273632,
+      "p_holm": 0.9950248756218906
+    },
+    "H1_TO_U_k3_500": {
+      "difference_pp": -2.34375,
+      "ci_95_pp": [
+        -9.39453125,
+        6.25
+      ],
+      "p_value": 0.572139303482587,
+      "p_holm": 1.0
+    },
+    "H1_AG_U_k3_550": {
+      "difference_pp": -4.6875,
+      "ci_95_pp": [
+        -12.5,
+        1.5625
+      ],
+      "p_value": 0.13930348258706468,
+      "p_holm": 0.9950248756218906
+    },
+    "H1_MG_U_k3_550": {
+      "difference_pp": -7.8125,
+      "ci_95_pp": [
+        -14.8828125,
+        0.0
+      ],
+      "p_value": 0.06965174129353234,
+      "p_holm": 0.7661691542288558
+    },
+    "H1_TO_U_k3_550": {
+      "difference_pp": -1.5625,
+      "ci_95_pp": [
+        -7.8125,
+        6.25
+      ],
+      "p_value": 0.681592039800995,
+      "p_holm": 1.0
+    },
+    "H3_AG_U_k3_500": {
+      "difference_pp": -3.8541666666666585,
+      "ci_95_pp": [
+        -9.174479166666668,
+        0.6302083333333326
+      ],
+      "p_value": 0.1044776119402985,
+      "p_holm": 1.0
+    },
+    "H3_AG_U_k3_550": {
+      "difference_pp": -2.500000000000002,
+      "ci_95_pp": [
+        -5.833333333333346,
+        0.8333333333333304
+      ],
+      "p_value": 0.1890547263681592,
+      "p_holm": 1.0
+    },
+    "H3_AG_U_k10_500": {
+      "difference_pp": -3.1249999999999947,
+      "ci_95_pp": [
+        -11.984375000000002,
+        4.072916666666666
+      ],
+      "p_value": 0.417910447761194,
+      "p_holm": 1.0
+    },
+    "H3_AG_U_k10_550": {
+      "difference_pp": -3.7499999999999813,
+      "ci_95_pp": [
+        -14.796874999999993,
+        4.273437500000002
+      ],
+      "p_value": 0.2935323383084577,
+      "p_holm": 1.0
+    },
+    "H3_AG_T_k3_500": {
+      "difference_pp": -0.5729166666666674,
+      "ci_95_pp": [
+        -4.740885416666663,
+        5.1145833333333455
+      ],
+      "p_value": 0.835820895522388,
+      "p_holm": 1.0
+    },
+    "H3_AG_T_k3_550": {
+      "difference_pp": -0.520833333333337,
+      "ci_95_pp": [
+        -4.118489583333332,
+        3.546875
+      ],
+      "p_value": 0.7711442786069652,
+      "p_holm": 1.0
+    },
+    "H3_AG_T_k10_500": {
+      "difference_pp": 4.739583333333347,
+      "ci_95_pp": [
+        -1.7968749999999931,
+        11.145833333333332
+      ],
+      "p_value": 0.1791044776119403,
+      "p_holm": 1.0
+    },
+    "H3_AG_T_k10_550": {
+      "difference_pp": 5.572916666666678,
+      "ci_95_pp": [
+        -0.22526041666667626,
+        13.082031249999998
+      ],
+      "p_value": 0.08955223880597014,
+      "p_holm": 1.0
+    },
+    "H3_AG_R_k3_500": {
+      "difference_pp": 0.78125,
+      "ci_95_pp": [
+        -4.6953125,
+        5.526041666666665
+      ],
+      "p_value": 0.7810945273631841,
+      "p_holm": 1.0
+    },
+    "H3_AG_R_k3_550": {
+      "difference_pp": 0.6249999999999978,
+      "ci_95_pp": [
+        -4.062499999999992,
+        5.78385416666666
+      ],
+      "p_value": 0.8955223880597015,
+      "p_holm": 1.0
+    },
+    "H3_AG_R_k10_500": {
+      "difference_pp": -0.3645833333333237,
+      "ci_95_pp": [
+        -9.69791666666667,
+        8.450520833333334
+      ],
+      "p_value": 0.8656716417910447,
+      "p_holm": 1.0
+    },
+    "H3_AG_R_k10_550": {
+      "difference_pp": 0.31250000000001554,
+      "ci_95_pp": [
+        -7.708333333333339,
+        7.299479166666676
+      ],
+      "p_value": 0.8955223880597015,
+      "p_holm": 1.0
+    },
+    "H6_AD_U_k3_500": {
+      "difference_pp": -2.3958333333333304,
+      "ci_95_pp": [
+        -8.75260416666668,
+        2.815104166666663
+      ],
+      "p_value": 0.3283582089552239,
+      "p_holm": 1.0
+    },
+    "H6_AD_U_k3_550": {
+      "difference_pp": -3.645833333333337,
+      "ci_95_pp": [
+        -7.395833333333323,
+        0.3151041666666713
+      ],
+      "p_value": 0.07960199004975124,
+      "p_holm": 0.8756218905472637
+    },
+    "H6_AD_U_k10_500": {
+      "difference_pp": -6.249999999999995,
+      "ci_95_pp": [
+        -13.944010416666664,
+        0.6328124999999997
+      ],
+      "p_value": 0.08955223880597014,
+      "p_holm": 0.8955223880597014
+    },
+    "H6_AD_U_k10_550": {
+      "difference_pp": -11.249999999999988,
+      "ci_95_pp": [
+        -19.697916666666682,
+        -2.5989583333333397
+      ],
+      "p_value": 0.01990049751243781,
+      "p_holm": 0.23880597014925373
+    },
+    "H6_AD_T_k3_500": {
+      "difference_pp": 2.343749999999989,
+      "ci_95_pp": [
+        -1.3046874999999927,
+        7.555989583333348
+      ],
+      "p_value": 0.24875621890547264,
+      "p_holm": 1.0
+    },
+    "H6_AD_T_k3_550": {
+      "difference_pp": -0.520833333333337,
+      "ci_95_pp": [
+        -3.651041666666659,
+        1.9817708333333215
+      ],
+      "p_value": 0.7711442786069652,
+      "p_holm": 1.0
+    },
+    "H6_AD_T_k10_500": {
+      "difference_pp": 2.2395833333333446,
+      "ci_95_pp": [
+        -3.4427083333333326,
+        7.815104166666657
+      ],
+      "p_value": 0.4527363184079602,
+      "p_holm": 1.0
+    },
+    "H6_AD_T_k10_550": {
+      "difference_pp": -2.0312499999999956,
+      "ci_95_pp": [
+        -8.966145833333323,
+        4.377604166666674
+      ],
+      "p_value": 0.5771144278606966,
+      "p_holm": 1.0
+    },
+    "H6_AD_R_k3_500": {
+      "difference_pp": 3.1770833333333304,
+      "ci_95_pp": [
+        -2.08463541666667,
+        7.772135416666672
+      ],
+      "p_value": 0.22388059701492538,
+      "p_holm": 1.0
+    },
+    "H6_AD_R_k3_550": {
+      "difference_pp": 0.8333333333333304,
+      "ci_95_pp": [
+        -3.7539062500000084,
+        5.002604166666671
+      ],
+      "p_value": 0.7761194029850746,
+      "p_holm": 1.0
+    },
+    "H6_AD_R_k10_500": {
+      "difference_pp": 4.114583333333344,
+      "ci_95_pp": [
+        -4.377604166666673,
+        11.984374999999996
+      ],
+      "p_value": 0.31840796019900497,
+      "p_holm": 1.0
+    },
+    "H6_AD_R_k10_550": {
+      "difference_pp": 1.7708333333333548,
+      "ci_95_pp": [
+        -5.729166666666669,
+        10.312499999999991
+      ],
+      "p_value": 0.7562189054726368,
+      "p_holm": 1.0
+    }
+  },
+  "main_table_rows": [
+    {
+      "budget_km": 500,
+      "method": "PG",
+      "tl_km": "498.3 +- 0.6",
+      "ring_share_pct": "80.8 +- 1.1",
+      "trip_km": "97.3 +- 0.3",
+      "energy_kwh": "5.11 +- 0.03",
+      "u_k3": "83.75 +- 2.36",
+      "t_k3": "86.20 +- 0.52",
+      "t_k10": "47.76 +- 2.28",
+      "r_k3": "83.18 +- 1.25"
+    },
+    {
+      "budget_km": 500,
+      "method": "AG",
+      "tl_km": "498.2",
+      "ring_share_pct": "78.4",
+      "trip_km": "93.4",
+      "energy_kwh": "4.99",
+      "u_k3": "87.60",
+      "t_k3": "86.77",
+      "t_k10": "43.02",
+      "r_k3": "82.40"
+    },
+    {
+      "budget_km": 500,
+      "method": "AD",
+      "tl_km": "499.5",
+      "ring_share_pct": "79.1",
+      "trip_km": "96.8",
+      "energy_kwh": "5.14",
+      "u_k3": "86.15",
+      "t_k3": "83.85",
+      "t_k10": "45.52",
+      "r_k3": "80.00"
+    },
+    {
+      "budget_km": 500,
+      "method": "MG/KMB",
+      "tl_km": "497.7",
+      "ring_share_pct": "84.6",
+      "trip_km": "95.7",
+      "energy_kwh": "5.07",
+      "u_k3": "88.54",
+      "t_k3": "84.58",
+      "t_k10": "47.60",
+      "r_k3": "81.25"
+    },
+    {
+      "budget_km": 500,
+      "method": "TO",
+      "tl_km": "498.7",
+      "ring_share_pct": "77.8",
+      "trip_km": "93.7",
+      "energy_kwh": "4.90",
+      "u_k3": "85.31",
+      "t_k3": "85.52",
+      "t_k10": "43.75",
+      "r_k3": "81.98"
+    },
+    {
+      "budget_km": 550,
+      "method": "PG",
+      "tl_km": "548.0 +- 0.4",
+      "ring_share_pct": "73.5 +- 1.0",
+      "trip_km": "95.5 +- 0.0",
+      "energy_kwh": "4.98 +- 0.05",
+      "u_k3": "86.04 +- 2.36",
+      "t_k3": "88.02 +- 0.44",
+      "t_k10": "52.97 +- 2.87",
+      "r_k3": "83.44 +- 0.88"
+    },
+    {
+      "budget_km": 550,
+      "method": "AG",
+      "tl_km": "549.9",
+      "ring_share_pct": "71.1",
+      "trip_km": "91.7",
+      "energy_kwh": "4.79",
+      "u_k3": "88.54",
+      "t_k3": "88.54",
+      "t_k10": "47.40",
+      "r_k3": "82.81"
+    },
+    {
+      "budget_km": 550,
+      "method": "AD",
+      "tl_km": "548.6",
+      "ring_share_pct": "72.1",
+      "trip_km": "96.5",
+      "energy_kwh": "4.97",
+      "u_k3": "89.69",
+      "t_k3": "88.54",
+      "t_k10": "55.00",
+      "r_k3": "82.60"
+    },
+    {
+      "budget_km": 550,
+      "method": "MG/KMB",
+      "tl_km": "549.6",
+      "ring_share_pct": "76.7",
+      "trip_km": "93.4",
+      "energy_kwh": "4.90",
+      "u_k3": "90.00",
+      "t_k3": "84.90",
+      "t_k10": "49.06",
+      "r_k3": "82.81"
+    },
+    {
+      "budget_km": 550,
+      "method": "TO",
+      "tl_km": "549.8",
+      "ring_share_pct": "70.5",
+      "trip_km": "92.5",
+      "energy_kwh": "4.90",
+      "u_k3": "86.77",
+      "t_k3": "86.98",
+      "t_k10": "45.42",
+      "r_k3": "81.98"
+    }
+  ],
+  "ablation_rows": [
+    {
+      "method": "AG",
+      "budget": 500,
+      "cell": "R-k3",
+      "reachable": "82.40",
+      "all_conn": "59.38"
+    },
+    {
+      "method": "AG",
+      "budget": 500,
+      "cell": "R-k10",
+      "reachable": "46.15",
+      "all_conn": "10.94"
+    },
+    {
+      "method": "AG",
+      "budget": 500,
+      "cell": "T-k3",
+      "reachable": "86.77",
+      "all_conn": "70.31"
+    },
+    {
+      "method": "AG",
+      "budget": 500,
+      "cell": "T-k10",
+      "reachable": "43.02",
+      "all_conn": "9.38"
+    },
+    {
+      "method": "AG",
+      "budget": 500,
+      "cell": "U-k3",
+      "reachable": "87.60",
+      "all_conn": "70.31"
+    },
+    {
+      "method": "AG",
+      "budget": 500,
+      "cell": "U-k10",
+      "reachable": "45.21",
+      "all_conn": "14.06"
+    },
+    {
+      "method": "AG",
+      "budget": 550,
+      "cell": "R-k3",
+      "reachable": "82.81",
+      "all_conn": "59.38"
+    },
+    {
+      "method": "AG",
+      "budget": 550,
+      "cell": "R-k10",
+      "reachable": "49.79",
+      "all_conn": "12.50"
+    },
+    {
+      "method": "AG",
+      "budget": 550,
+      "cell": "T-k3",
+      "reachable": "88.54",
+      "all_conn": "73.44"
+    },
+    {
+      "method": "AG",
+      "budget": 550,
+      "cell": "T-k10",
+      "reachable": "47.40",
+      "all_conn": "12.50"
+    },
+    {
+      "method": "AG",
+      "budget": 550,
+      "cell": "U-k3",
+      "reachable": "88.54",
+      "all_conn": "71.88"
+    },
+    {
+      "method": "AG",
+      "budget": 550,
+      "cell": "U-k10",
+      "reachable": "52.50",
+      "all_conn": "21.88"
+    },
+    {
+      "method": "PG",
+      "budget": 500,
+      "cell": "R-k3",
+      "reachable": "83.18",
+      "all_conn": "60.94"
+    },
+    {
+      "method": "PG",
+      "budget": 500,
+      "cell": "R-k10",
+      "reachable": "45.78",
+      "all_conn": "7.81"
+    },
+    {
+      "method": "PG",
+      "budget": 500,
+      "cell": "T-k3",
+      "reachable": "86.20",
+      "all_conn": "68.75"
+    },
+    {
+      "method": "PG",
+      "budget": 500,
+      "cell": "T-k10",
+      "reachable": "47.76",
+      "all_conn": "15.62"
+    },
+    {
+      "method": "PG",
+      "budget": 500,
+      "cell": "U-k3",
+      "reachable": "83.75",
+      "all_conn": "64.84"
+    },
+    {
+      "method": "PG",
+      "budget": 500,
+      "cell": "U-k10",
+      "reachable": "42.08",
+      "all_conn": "10.94"
+    },
+    {
+      "method": "PG",
+      "budget": 550,
+      "cell": "R-k3",
+      "reachable": "83.44",
+      "all_conn": "61.72"
+    },
+    {
+      "method": "PG",
+      "budget": 550,
+      "cell": "R-k10",
+      "reachable": "50.10",
+      "all_conn": "10.16"
+    },
+    {
+      "method": "PG",
+      "budget": 550,
+      "cell": "T-k3",
+      "reachable": "88.02",
+      "all_conn": "71.09"
+    },
+    {
+      "method": "PG",
+      "budget": 550,
+      "cell": "T-k10",
+      "reachable": "52.97",
+      "all_conn": "20.31"
+    },
+    {
+      "method": "PG",
+      "budget": 550,
+      "cell": "U-k3",
+      "reachable": "86.04",
+      "all_conn": "67.19"
+    },
+    {
+      "method": "PG",
+      "budget": 550,
+      "cell": "U-k10",
+      "reachable": "48.75",
+      "all_conn": "17.19"
+    },
+    {
+      "method": "TO",
+      "budget": 500,
+      "cell": "R-k3",
+      "reachable": "81.98",
+      "all_conn": "60.94"
+    },
+    {
+      "method": "TO",
+      "budget": 500,
+      "cell": "R-k10",
+      "reachable": "38.02",
+      "all_conn": "3.12"
+    },
+    {
+      "method": "TO",
+      "budget": 500,
+      "cell": "T-k3",
+      "reachable": "85.52",
+      "all_conn": "67.19"
+    },
+    {
+      "method": "TO",
+      "budget": 500,
+      "cell": "T-k10",
+      "reachable": "43.75",
+      "all_conn": "9.38"
+    },
+    {
+      "method": "TO",
+      "budget": 500,
+      "cell": "U-k3",
+      "reachable": "85.31",
+      "all_conn": "67.19"
+    },
+    {
+      "method": "TO",
+      "budget": 500,
+      "cell": "U-k10",
+      "reachable": "44.17",
+      "all_conn": "14.06"
+    },
+    {
+      "method": "TO",
+      "budget": 550,
+      "cell": "R-k3",
+      "reachable": "81.98",
+      "all_conn": "60.94"
+    },
+    {
+      "method": "TO",
+      "budget": 550,
+      "cell": "R-k10",
+      "reachable": "41.15",
+      "all_conn": "4.69"
+    },
+    {
+      "method": "TO",
+      "budget": 550,
+      "cell": "T-k3",
+      "reachable": "86.98",
+      "all_conn": "68.75"
+    },
+    {
+      "method": "TO",
+      "budget": 550,
+      "cell": "T-k10",
+      "reachable": "45.42",
+      "all_conn": "10.94"
+    },
+    {
+      "method": "TO",
+      "budget": 550,
+      "cell": "U-k3",
+      "reachable": "86.77",
+      "all_conn": "68.75"
+    },
+    {
+      "method": "TO",
+      "budget": 550,
+      "cell": "U-k10",
+      "reachable": "48.65",
+      "all_conn": "17.19"
+    },
+    {
+      "method": "PG_shared",
+      "budget": 500,
+      "cell": "R-k3",
+      "reachable": "78.91",
+      "all_conn": "57.81"
+    },
+    {
+      "method": "PG_shared",
+      "budget": 500,
+      "cell": "R-k10",
+      "reachable": "35.31",
+      "all_conn": "2.34"
+    },
+    {
+      "method": "PG_shared",
+      "budget": 500,
+      "cell": "T-k3",
+      "reachable": "82.34",
+      "all_conn": "62.50"
+    },
+    {
+      "method": "PG_shared",
+      "budget": 500,
+      "cell": "T-k10",
+      "reachable": "39.95",
+      "all_conn": "10.94"
+    },
+    {
+      "method": "PG_shared",
+      "budget": 500,
+      "cell": "U-k3",
+      "reachable": "81.82",
+      "all_conn": "62.50"
+    },
+    {
+      "method": "PG_shared",
+      "budget": 500,
+      "cell": "U-k10",
+      "reachable": "38.65",
+      "all_conn": "10.16"
+    },
+    {
+      "method": "PG_shared",
+      "budget": 550,
+      "cell": "R-k3",
+      "reachable": "81.35",
+      "all_conn": "62.50"
+    },
+    {
+      "method": "PG_shared",
+      "budget": 550,
+      "cell": "R-k10",
+      "reachable": "39.27",
+      "all_conn": "5.47"
+    },
+    {
+      "method": "PG_shared",
+      "budget": 550,
+      "cell": "T-k3",
+      "reachable": "86.25",
+      "all_conn": "68.75"
+    },
+    {
+      "method": "PG_shared",
+      "budget": 550,
+      "cell": "T-k10",
+      "reachable": "43.80",
+      "all_conn": "14.06"
+    },
+    {
+      "method": "PG_shared",
+      "budget": 550,
+      "cell": "U-k3",
+      "reachable": "86.82",
+      "all_conn": "70.31"
+    },
+    {
+      "method": "PG_shared",
+      "budget": 550,
+      "cell": "U-k10",
+      "reachable": "41.77",
+      "all_conn": "11.72"
+    },
+    {
+      "method": "PG_default",
+      "budget": 500,
+      "cell": "R-k3",
+      "reachable": "83.18",
+      "all_conn": "60.94"
+    },
+    {
+      "method": "PG_default",
+      "budget": 500,
+      "cell": "R-k10",
+      "reachable": "45.78",
+      "all_conn": "7.81"
+    },
+    {
+      "method": "PG_default",
+      "budget": 500,
+      "cell": "T-k3",
+      "reachable": "86.20",
+      "all_conn": "68.75"
+    },
+    {
+      "method": "PG_default",
+      "budget": 500,
+      "cell": "T-k10",
+      "reachable": "47.76",
+      "all_conn": "15.62"
+    },
+    {
+      "method": "PG_default",
+      "budget": 500,
+      "cell": "U-k3",
+      "reachable": "83.75",
+      "all_conn": "64.84"
+    },
+    {
+      "method": "PG_default",
+      "budget": 500,
+      "cell": "U-k10",
+      "reachable": "42.08",
+      "all_conn": "10.94"
+    },
+    {
+      "method": "PG_default",
+      "budget": 550,
+      "cell": "R-k3",
+      "reachable": "83.44",
+      "all_conn": "61.72"
+    },
+    {
+      "method": "PG_default",
+      "budget": 550,
+      "cell": "R-k10",
+      "reachable": "50.10",
+      "all_conn": "10.16"
+    },
+    {
+      "method": "PG_default",
+      "budget": 550,
+      "cell": "T-k3",
+      "reachable": "88.02",
+      "all_conn": "71.09"
+    },
+    {
+      "method": "PG_default",
+      "budget": 550,
+      "cell": "T-k10",
+      "reachable": "52.97",
+      "all_conn": "20.31"
+    },
+    {
+      "method": "PG_default",
+      "budget": 550,
+      "cell": "U-k3",
+      "reachable": "86.04",
+      "all_conn": "67.19"
+    },
+    {
+      "method": "PG_default",
+      "budget": 550,
+      "cell": "U-k10",
+      "reachable": "48.75",
+      "all_conn": "17.19"
+    }
+  ],
+  "native_summary": [
+    {
+      "method": "native_500",
+      "budget": 500,
+      "cell": "R-k3",
+      "tl_km": "471.0",
+      "reachable": "56.56",
+      "all_conn": "17.97"
+    },
+    {
+      "method": "native_500",
+      "budget": 500,
+      "cell": "R-k10",
+      "tl_km": "471.0",
+      "reachable": "28.18",
+      "all_conn": "0.78"
+    },
+    {
+      "method": "native_500",
+      "budget": 500,
+      "cell": "T-k3",
+      "tl_km": "471.0",
+      "reachable": "59.43",
+      "all_conn": "27.34"
+    },
+    {
+      "method": "native_500",
+      "budget": 500,
+      "cell": "T-k10",
+      "tl_km": "471.0",
+      "reachable": "23.07",
+      "all_conn": "0.78"
+    },
+    {
+      "method": "native_500",
+      "budget": 500,
+      "cell": "U-k3",
+      "tl_km": "471.0",
+      "reachable": "57.86",
+      "all_conn": "22.66"
+    },
+    {
+      "method": "native_500",
+      "budget": 500,
+      "cell": "U-k10",
+      "tl_km": "471.0",
+      "reachable": "18.49",
+      "all_conn": "0.00"
+    },
+    {
+      "method": "native_550",
+      "budget": 550,
+      "cell": "R-k3",
+      "tl_km": "539.8",
+      "reachable": "58.85",
+      "all_conn": "21.09"
+    },
+    {
+      "method": "native_550",
+      "budget": 550,
+      "cell": "R-k10",
+      "tl_km": "539.8",
+      "reachable": "28.85",
+      "all_conn": "1.56"
+    },
+    {
+      "method": "native_550",
+      "budget": 550,
+      "cell": "T-k3",
+      "tl_km": "539.8",
+      "reachable": "60.73",
+      "all_conn": "30.47"
+    },
+    {
+      "method": "native_550",
+      "budget": 550,
+      "cell": "T-k10",
+      "tl_km": "539.8",
+      "reachable": "23.91",
+      "all_conn": "1.56"
+    },
+    {
+      "method": "native_550",
+      "budget": 550,
+      "cell": "U-k3",
+      "tl_km": "539.8",
+      "reachable": "58.65",
+      "all_conn": "24.22"
+    },
+    {
+      "method": "native_550",
+      "budget": 550,
+      "cell": "U-k10",
+      "tl_km": "539.8",
+      "reachable": "19.43",
+      "all_conn": "0.00"
+    },
+    {
+      "method": "native_full",
+      "budget": 0,
+      "cell": "R-k3",
+      "tl_km": "1235.5",
+      "reachable": "86.15",
+      "all_conn": "64.84"
+    },
+    {
+      "method": "native_full",
+      "budget": 0,
+      "cell": "R-k10",
+      "tl_km": "1235.5",
+      "reachable": "59.64",
+      "all_conn": "17.19"
+    },
+    {
+      "method": "native_full",
+      "budget": 0,
+      "cell": "T-k3",
+      "tl_km": "1235.5",
+      "reachable": "87.81",
+      "all_conn": "67.97"
+    },
+    {
+      "method": "native_full",
+      "budget": 0,
+      "cell": "T-k10",
+      "tl_km": "1235.5",
+      "reachable": "62.66",
+      "all_conn": "25.00"
+    },
+    {
+      "method": "native_full",
+      "budget": 0,
+      "cell": "U-k3",
+      "tl_km": "1235.5",
+      "reachable": "90.68",
+      "all_conn": "77.34"
+    },
+    {
+      "method": "native_full",
+      "budget": 0,
+      "cell": "U-k10",
+      "tl_km": "1235.5",
+      "reachable": "61.35",
+      "all_conn": "29.69"
+    }
+  ],
+  "adaptation_summary": [
+    {
+      "budget": 500,
+      "method": "AG_adapt",
+      "n": 2,
+      "retained": "99.0 +- 1.4",
+      "new_km": "4.9 +- 6.9",
+      "reachable": "89.38 +- 0.29"
+    },
+    {
+      "budget": 500,
+      "method": "TO_adapt",
+      "n": 2,
+      "retained": "94.9 +- 7.2",
+      "new_km": "25.4 +- 35.9",
+      "reachable": "86.67 +- 1.33"
+    },
+    {
+      "budget": 500,
+      "method": "PG_continue",
+      "n": 4,
+      "retained": "55.3 +- 1.1",
+      "new_km": "223.7 +- 5.4",
+      "reachable": "87.47 +- 1.63"
+    },
+    {
+      "budget": 500,
+      "method": "PG_restart",
+      "n": 4,
+      "retained": "33.0 +- 2.6",
+      "new_km": "334.6 +- 13.2",
+      "reachable": "87.81 +- 1.29"
+    },
+    {
+      "budget": 550,
+      "method": "AG_adapt",
+      "n": 2,
+      "retained": "99.1 +- 1.2",
+      "new_km": "4.8 +- 6.7",
+      "reachable": "90.68 +- 0.22"
+    },
+    {
+      "budget": 550,
+      "method": "TO_adapt",
+      "n": 2,
+      "retained": "90.0 +- 14.1",
+      "new_km": "53.7 +- 75.9",
+      "reachable": "88.75 +- 0.29"
+    },
+    {
+      "budget": 550,
+      "method": "PG_continue",
+      "n": 4,
+      "retained": "55.5 +- 2.5",
+      "new_km": "244.4 +- 14.0",
+      "reachable": "88.31 +- 1.27"
+    },
+    {
+      "budget": 550,
+      "method": "PG_restart",
+      "n": 4,
+      "retained": "30.4 +- 2.0",
+      "new_km": "382.1 +- 11.4",
+      "reachable": "89.71 +- 2.19"
+    }
+  ]
+}

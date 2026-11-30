@@ -1,0 +1,10 @@
+{
+  "selected": {
+    "variant_id": "ad_f2_r2500",
+    "f_div": 2.0,
+    "r_div": 2500
+  },
+  "reason": "max_score_admissible",
+  "evaluated_variants": 2,
+  "sha256": "bd3732e05c8fa1c5418e604789a45f22c0772f258c0b71ccb49bb4ea01074182"
+}

@@ -1,0 +1,16 @@
+{
+  "selected": {
+    "variant_id": "pg_default",
+    "steps": 350,
+    "spawn_hull_margin_m": 10000,
+    "territory_falloff_m": 5000,
+    "food_range_m": 10000,
+    "exploration_noise_rad": 0.6,
+    "p_pool": 0.6,
+    "r_pool": 3000,
+    "is_default": true
+  },
+  "reason": "max_score_admissible",
+  "evaluated_variants": 4,
+  "sha256": "ce833c3f8a7f01e5131be1f376e6dfe12f93fcaceb35903bbea7bbeadad800ff"
+}

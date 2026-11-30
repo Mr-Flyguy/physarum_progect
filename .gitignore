@@ -11,3 +11,13 @@ __pycache__/
 /results_early8/
 /figures_early8/
 path_cache/
+/results/budget_v3/cache/
+/results/budget_v3/eval_trials/
+/results/budget_v3/*.npz
+/results/budget_v3/errors/
+/results/budget_v3/run_log.txt
+/results/budget_v3/run_manifest.json
+/results/budget_v3_smoke/
+/paper_smoke/
+/paper_v3_results.zip
+/paper_v3_smoke_results.zip

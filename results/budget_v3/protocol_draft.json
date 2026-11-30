@@ -1,0 +1,982 @@
+{
+  "schema_version": 3,
+  "status": "draft",
+  "prior_pilot_note": {
+    "performed_before_protocol": true,
+    "tuning_seeds_used": [
+      20000,
+      20009
+    ],
+    "failed_alternatives_in_pilot": [
+      "Post-closure network adaptation vs A*: Physarum retains ~57% of network length vs ~87% for A*.",
+      "Native Physarum skeleton pruned to ~500 km: ~58% reachable share vs ~91% for ring+pool design.",
+      "Averaging agent trail across multiple stochastic seeds: no gain over single-seed extraction.",
+      "Small cell-scale obstacles (1-3 cells): saturation at 97-100% availability across all methods."
+    ]
+  },
+  "seeds": {
+    "tuning_A1_A2": [
+      20000,
+      20001,
+      20002,
+      20003,
+      20004,
+      20005,
+      20006,
+      20007,
+      20008,
+      20009
+    ],
+    "confirmation_C1": [
+      40000,
+      40001,
+      40002,
+      40003,
+      40004,
+      40005,
+      40006,
+      40007,
+      40008,
+      40009,
+      40010,
+      40011,
+      40012,
+      40013,
+      40014,
+      40015,
+      40016,
+      40017,
+      40018,
+      40019,
+      40020,
+      40021,
+      40022,
+      40023,
+      40024,
+      40025,
+      40026,
+      40027,
+      40028,
+      40029,
+      40030,
+      40031,
+      40032,
+      40033,
+      40034,
+      40035,
+      40036,
+      40037,
+      40038,
+      40039,
+      40040,
+      40041,
+      40042,
+      40043,
+      40044,
+      40045,
+      40046,
+      40047,
+      40048,
+      40049
+    ],
+    "optional_D1": [
+      40000,
+      40001,
+      40002,
+      40003,
+      40004,
+      40005,
+      40006,
+      40007,
+      40008,
+      40009,
+      40010,
+      40011,
+      40012,
+      40013,
+      40014,
+      40015,
+      40016,
+      40017,
+      40018,
+      40019,
+      40020,
+      40021,
+      40022,
+      40023,
+      40024,
+      40025,
+      40026,
+      40027,
+      40028,
+      40029
+    ],
+    "optional_D4": [
+      40000,
+      40001,
+      40002,
+      40003,
+      40004,
+      40005,
+      40006,
+      40007,
+      40008,
+      40009
+    ],
+    "optional_D5": [
+      40000,
+      40001,
+      40002,
+      40003,
+      40004,
+      40005,
+      40006,
+      40007,
+      40008,
+      40009,
+      40010,
+      40011,
+      40012,
+      40013,
+      40014,
+      40015,
+      40016,
+      40017,
+      40018,
+      40019,
+      40020,
+      40021,
+      40022,
+      40023,
+      40024,
+      40025,
+      40026,
+      40027,
+      40028,
+      40029
+    ],
+    "replication_C2": [
+      41000,
+      41001,
+      41002,
+      41003,
+      41004,
+      41005,
+      41006,
+      41007,
+      41008,
+      41009,
+      41010,
+      41011,
+      41012,
+      41013,
+      41014,
+      41015,
+      41016,
+      41017,
+      41018,
+      41019,
+      41020,
+      41021,
+      41022,
+      41023,
+      41024,
+      41025,
+      41026,
+      41027,
+      41028,
+      41029
+    ],
+    "smoke_tuning_A1": [
+      20000,
+      20001
+    ],
+    "smoke_eval_B_D": [
+      20010,
+      20011
+    ],
+    "smoke_eval_C": [
+      20012,
+      20013
+    ]
+  },
+  "area_seeds": {
+    "tuning_A1_A2": {
+      "U": 88101,
+      "T": 88102,
+      "R": 88103
+    },
+    "confirmation_C1": {
+      "U": 40117,
+      "T": 40118,
+      "R": 40119
+    },
+    "replication_C2": {
+      "U": 41117,
+      "T": 41118,
+      "R": 41119
+    },
+    "C1_random_failure_seed": 40221,
+    "C2_random_failure_seed": 41221,
+    "D5_closure_seed": 40331,
+    "smoke_eval_area_seeds": {
+      "U": 88104,
+      "T": 88105,
+      "R": 88106
+    },
+    "smoke_replication_area_seeds": {
+      "U": 88107,
+      "T": 88108,
+      "R": 88109
+    }
+  },
+  "sample_sizes": {
+    "A1_A2_trials": 1024,
+    "B_C1_shared_squares_trials": 8192,
+    "B_C1_random_trials": 4096,
+    "C_C2_trials": 4096,
+    "D1_trials": 4096,
+    "D3_trials": 4096,
+    "D4_trials": 1024,
+    "D5_closures": 6,
+    "D5_eval_trials_per_closure": 1024,
+    "bootstrap_draws": 10000,
+    "bootstrap_seed": 860123,
+    "smoke_trials": 64,
+    "smoke_bootstrap_draws": 200
+  },
+  "hazard_models": {
+    "centre_pool": "surface.allowed & (station_hull_distance <= 5000 m), sampled without replacement per trial",
+    "U": {
+      "name": "uniform",
+      "weight_formula": "p_i proportional to 1 over centre pool"
+    },
+    "T": {
+      "name": "terrain_difficulty",
+      "weight_formula": "p_i proportional to max(cost_i - 1, 0), cost = 1 + 3*u^2 + 2*R + 0.5*t"
+    },
+    "R": {
+      "name": "rockiness",
+      "weight_formula": "p_i proportional to rock_fraction_i (Diviner RA) over centre pool"
+    }
+  },
+  "obstacle_grid": {
+    "primary_square_side_cells": 21,
+    "primary_square_side_m": 5040.0,
+    "A1_A2_C_D_counts": [
+      3,
+      10
+    ],
+    "B_primary_size21_counts": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "B_multiscale_sizes_cells": [
+      7,
+      3,
+      1
+    ],
+    "B_multiscale_counts": [
+      1,
+      3,
+      5,
+      10
+    ],
+    "B_random_counts": [
+      1,
+      2,
+      3
+    ],
+    "own_path_site_side_m": 190
+  },
+  "pool_and_collapse_rules": {
+    "PG": "15 A* routes on guided_surface(surface, skeleton.edges, p_pool, r_pool), static mode; fallback to shared pool if any required budget infeasible (sets pool_fallback=True)",
+    "AG": "baseline 15 A* routes unchanged (identical to shared pool)",
+    "TO": "baseline 15 A* routes unchanged (identical to shared pool)",
+    "MG_KMB": "shared baseline 15 A* routes (own pool fails to reach length band); pool_fallback=True",
+    "AD": "15 sequential A* routes in sorted pair order multiplying cost within r_div by f_div; ring guide = union of AD pool",
+    "MG_KMB_collapse_rule": "if MG and KMB produce identical edges across both budgets, collapse into a single row 'MST/KMB' and exclude KMB from hypothesis test families"
+  },
+  "construction_rules": {
+    "tour": "station_tour(reference)",
+    "guide_mode": "exclusive",
+    "ring_separation_m": 6000,
+    "ring_guide_penalty": 0.6,
+    "ring_guide_range_m": 3000,
+    "tolerance_fraction_below": 0.005,
+    "budgets_km": [
+      500,
+      550
+    ],
+    "selection_criterion": "minimum mean intact geometric shortest distance across all 15 terminal pairs",
+    "mandatory_resilience": "all 6 terminals linked and zero critical bridges (two-edge connected)"
+  },
+  "stage_A1": {
+    "grid_size": 48,
+    "shuffle_seed": 7001,
+    "time_limit_s": 10800.0,
+    "score": "mean across 12 cells ({U,T,R} x {k=3,k=10} x {500,550}) of (PG - AG) reachable_share in pp",
+    "admissibility": "all 10 seeds feasible with own pool at 500 & 550 km AND mean intact trip <= 1.10 * AG intact trip on both budgets",
+    "selection": "max score among admissible; within 0.2 pp of max score pick smallest mean intact trip; fallback to pg_default if none admissible or stage fails",
+    "variants": [
+      {
+        "variant_id": "pg_s350_m20k_f30k_n0.6_p0.6_r3000",
+        "steps": 350,
+        "spawn_hull_margin_m": 20000,
+        "territory_falloff_m": 10000,
+        "food_range_m": 30000,
+        "exploration_noise_rad": 0.6,
+        "p_pool": 0.6,
+        "r_pool": 3000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s500_m10k_f10k_n0.6_p2_r1000",
+        "steps": 500,
+        "spawn_hull_margin_m": 10000,
+        "territory_falloff_m": 5000,
+        "food_range_m": 10000,
+        "exploration_noise_rad": 0.6,
+        "p_pool": 2.0,
+        "r_pool": 1000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s500_m10k_f30k_n0.3_p2_r1000",
+        "steps": 500,
+        "spawn_hull_margin_m": 10000,
+        "territory_falloff_m": 5000,
+        "food_range_m": 30000,
+        "exploration_noise_rad": 0.3,
+        "p_pool": 2.0,
+        "r_pool": 1000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s350_m10k_f30k_n0.3_p0.6_r3000",
+        "steps": 350,
+        "spawn_hull_margin_m": 10000,
+        "territory_falloff_m": 5000,
+        "food_range_m": 30000,
+        "exploration_noise_rad": 0.3,
+        "p_pool": 0.6,
+        "r_pool": 3000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_default",
+        "steps": 350,
+        "spawn_hull_margin_m": 10000,
+        "territory_falloff_m": 5000,
+        "food_range_m": 10000,
+        "exploration_noise_rad": 0.6,
+        "p_pool": 0.6,
+        "r_pool": 3000,
+        "is_default": true
+      },
+      {
+        "variant_id": "pg_s500_m10k_f30k_n0.6_p0.6_r3000",
+        "steps": 500,
+        "spawn_hull_margin_m": 10000,
+        "territory_falloff_m": 5000,
+        "food_range_m": 30000,
+        "exploration_noise_rad": 0.6,
+        "p_pool": 0.6,
+        "r_pool": 3000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s350_m20k_f10k_n0.6_p2_r1000",
+        "steps": 350,
+        "spawn_hull_margin_m": 20000,
+        "territory_falloff_m": 10000,
+        "food_range_m": 10000,
+        "exploration_noise_rad": 0.6,
+        "p_pool": 2.0,
+        "r_pool": 1000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s500_m20k_f10k_n0.3_p0.6_r3000",
+        "steps": 500,
+        "spawn_hull_margin_m": 20000,
+        "territory_falloff_m": 10000,
+        "food_range_m": 10000,
+        "exploration_noise_rad": 0.3,
+        "p_pool": 0.6,
+        "r_pool": 3000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s250_m20k_f10k_n0.6_p2_r1000",
+        "steps": 250,
+        "spawn_hull_margin_m": 20000,
+        "territory_falloff_m": 10000,
+        "food_range_m": 10000,
+        "exploration_noise_rad": 0.6,
+        "p_pool": 2.0,
+        "r_pool": 1000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s350_m10k_f30k_n0.3_p2_r1000",
+        "steps": 350,
+        "spawn_hull_margin_m": 10000,
+        "territory_falloff_m": 5000,
+        "food_range_m": 30000,
+        "exploration_noise_rad": 0.3,
+        "p_pool": 2.0,
+        "r_pool": 1000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s250_m10k_f10k_n0.6_p2_r1000",
+        "steps": 250,
+        "spawn_hull_margin_m": 10000,
+        "territory_falloff_m": 5000,
+        "food_range_m": 10000,
+        "exploration_noise_rad": 0.6,
+        "p_pool": 2.0,
+        "r_pool": 1000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s350_m10k_f30k_n0.6_p0.6_r3000",
+        "steps": 350,
+        "spawn_hull_margin_m": 10000,
+        "territory_falloff_m": 5000,
+        "food_range_m": 30000,
+        "exploration_noise_rad": 0.6,
+        "p_pool": 0.6,
+        "r_pool": 3000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s500_m20k_f30k_n0.6_p0.6_r3000",
+        "steps": 500,
+        "spawn_hull_margin_m": 20000,
+        "territory_falloff_m": 10000,
+        "food_range_m": 30000,
+        "exploration_noise_rad": 0.6,
+        "p_pool": 0.6,
+        "r_pool": 3000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s250_m20k_f10k_n0.3_p0.6_r3000",
+        "steps": 250,
+        "spawn_hull_margin_m": 20000,
+        "territory_falloff_m": 10000,
+        "food_range_m": 10000,
+        "exploration_noise_rad": 0.3,
+        "p_pool": 0.6,
+        "r_pool": 3000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s500_m20k_f30k_n0.6_p2_r1000",
+        "steps": 500,
+        "spawn_hull_margin_m": 20000,
+        "territory_falloff_m": 10000,
+        "food_range_m": 30000,
+        "exploration_noise_rad": 0.6,
+        "p_pool": 2.0,
+        "r_pool": 1000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s250_m10k_f30k_n0.6_p2_r1000",
+        "steps": 250,
+        "spawn_hull_margin_m": 10000,
+        "territory_falloff_m": 5000,
+        "food_range_m": 30000,
+        "exploration_noise_rad": 0.6,
+        "p_pool": 2.0,
+        "r_pool": 1000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s500_m20k_f30k_n0.3_p0.6_r3000",
+        "steps": 500,
+        "spawn_hull_margin_m": 20000,
+        "territory_falloff_m": 10000,
+        "food_range_m": 30000,
+        "exploration_noise_rad": 0.3,
+        "p_pool": 0.6,
+        "r_pool": 3000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s350_m20k_f10k_n0.3_p0.6_r3000",
+        "steps": 350,
+        "spawn_hull_margin_m": 20000,
+        "territory_falloff_m": 10000,
+        "food_range_m": 10000,
+        "exploration_noise_rad": 0.3,
+        "p_pool": 0.6,
+        "r_pool": 3000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s250_m20k_f30k_n0.6_p2_r1000",
+        "steps": 250,
+        "spawn_hull_margin_m": 20000,
+        "territory_falloff_m": 10000,
+        "food_range_m": 30000,
+        "exploration_noise_rad": 0.6,
+        "p_pool": 2.0,
+        "r_pool": 1000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s250_m20k_f30k_n0.3_p2_r1000",
+        "steps": 250,
+        "spawn_hull_margin_m": 20000,
+        "territory_falloff_m": 10000,
+        "food_range_m": 30000,
+        "exploration_noise_rad": 0.3,
+        "p_pool": 2.0,
+        "r_pool": 1000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s350_m10k_f30k_n0.6_p2_r1000",
+        "steps": 350,
+        "spawn_hull_margin_m": 10000,
+        "territory_falloff_m": 5000,
+        "food_range_m": 30000,
+        "exploration_noise_rad": 0.6,
+        "p_pool": 2.0,
+        "r_pool": 1000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s250_m20k_f10k_n0.6_p0.6_r3000",
+        "steps": 250,
+        "spawn_hull_margin_m": 20000,
+        "territory_falloff_m": 10000,
+        "food_range_m": 10000,
+        "exploration_noise_rad": 0.6,
+        "p_pool": 0.6,
+        "r_pool": 3000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s500_m10k_f10k_n0.3_p0.6_r3000",
+        "steps": 500,
+        "spawn_hull_margin_m": 10000,
+        "territory_falloff_m": 5000,
+        "food_range_m": 10000,
+        "exploration_noise_rad": 0.3,
+        "p_pool": 0.6,
+        "r_pool": 3000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s500_m20k_f10k_n0.3_p2_r1000",
+        "steps": 500,
+        "spawn_hull_margin_m": 20000,
+        "territory_falloff_m": 10000,
+        "food_range_m": 10000,
+        "exploration_noise_rad": 0.3,
+        "p_pool": 2.0,
+        "r_pool": 1000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s500_m10k_f30k_n0.6_p2_r1000",
+        "steps": 500,
+        "spawn_hull_margin_m": 10000,
+        "territory_falloff_m": 5000,
+        "food_range_m": 30000,
+        "exploration_noise_rad": 0.6,
+        "p_pool": 2.0,
+        "r_pool": 1000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s250_m10k_f30k_n0.6_p0.6_r3000",
+        "steps": 250,
+        "spawn_hull_margin_m": 10000,
+        "territory_falloff_m": 5000,
+        "food_range_m": 30000,
+        "exploration_noise_rad": 0.6,
+        "p_pool": 0.6,
+        "r_pool": 3000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s500_m20k_f10k_n0.6_p0.6_r3000",
+        "steps": 500,
+        "spawn_hull_margin_m": 20000,
+        "territory_falloff_m": 10000,
+        "food_range_m": 10000,
+        "exploration_noise_rad": 0.6,
+        "p_pool": 0.6,
+        "r_pool": 3000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s500_m10k_f10k_n0.3_p2_r1000",
+        "steps": 500,
+        "spawn_hull_margin_m": 10000,
+        "territory_falloff_m": 5000,
+        "food_range_m": 10000,
+        "exploration_noise_rad": 0.3,
+        "p_pool": 2.0,
+        "r_pool": 1000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s350_m20k_f10k_n0.3_p2_r1000",
+        "steps": 350,
+        "spawn_hull_margin_m": 20000,
+        "territory_falloff_m": 10000,
+        "food_range_m": 10000,
+        "exploration_noise_rad": 0.3,
+        "p_pool": 2.0,
+        "r_pool": 1000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s500_m20k_f30k_n0.3_p2_r1000",
+        "steps": 500,
+        "spawn_hull_margin_m": 20000,
+        "territory_falloff_m": 10000,
+        "food_range_m": 30000,
+        "exploration_noise_rad": 0.3,
+        "p_pool": 2.0,
+        "r_pool": 1000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s350_m20k_f30k_n0.3_p0.6_r3000",
+        "steps": 350,
+        "spawn_hull_margin_m": 20000,
+        "territory_falloff_m": 10000,
+        "food_range_m": 30000,
+        "exploration_noise_rad": 0.3,
+        "p_pool": 0.6,
+        "r_pool": 3000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s350_m10k_f10k_n0.3_p0.6_r3000",
+        "steps": 350,
+        "spawn_hull_margin_m": 10000,
+        "territory_falloff_m": 5000,
+        "food_range_m": 10000,
+        "exploration_noise_rad": 0.3,
+        "p_pool": 0.6,
+        "r_pool": 3000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s350_m10k_f10k_n0.6_p2_r1000",
+        "steps": 350,
+        "spawn_hull_margin_m": 10000,
+        "territory_falloff_m": 5000,
+        "food_range_m": 10000,
+        "exploration_noise_rad": 0.6,
+        "p_pool": 2.0,
+        "r_pool": 1000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s250_m10k_f10k_n0.3_p0.6_r3000",
+        "steps": 250,
+        "spawn_hull_margin_m": 10000,
+        "territory_falloff_m": 5000,
+        "food_range_m": 10000,
+        "exploration_noise_rad": 0.3,
+        "p_pool": 0.6,
+        "r_pool": 3000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s250_m10k_f10k_n0.6_p0.6_r3000",
+        "steps": 250,
+        "spawn_hull_margin_m": 10000,
+        "territory_falloff_m": 5000,
+        "food_range_m": 10000,
+        "exploration_noise_rad": 0.6,
+        "p_pool": 0.6,
+        "r_pool": 3000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s250_m20k_f30k_n0.3_p0.6_r3000",
+        "steps": 250,
+        "spawn_hull_margin_m": 20000,
+        "territory_falloff_m": 10000,
+        "food_range_m": 30000,
+        "exploration_noise_rad": 0.3,
+        "p_pool": 0.6,
+        "r_pool": 3000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s500_m10k_f30k_n0.3_p0.6_r3000",
+        "steps": 500,
+        "spawn_hull_margin_m": 10000,
+        "territory_falloff_m": 5000,
+        "food_range_m": 30000,
+        "exploration_noise_rad": 0.3,
+        "p_pool": 0.6,
+        "r_pool": 3000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s350_m20k_f30k_n0.3_p2_r1000",
+        "steps": 350,
+        "spawn_hull_margin_m": 20000,
+        "territory_falloff_m": 10000,
+        "food_range_m": 30000,
+        "exploration_noise_rad": 0.3,
+        "p_pool": 2.0,
+        "r_pool": 1000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s350_m10k_f10k_n0.3_p2_r1000",
+        "steps": 350,
+        "spawn_hull_margin_m": 10000,
+        "territory_falloff_m": 5000,
+        "food_range_m": 10000,
+        "exploration_noise_rad": 0.3,
+        "p_pool": 2.0,
+        "r_pool": 1000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s250_m10k_f30k_n0.3_p2_r1000",
+        "steps": 250,
+        "spawn_hull_margin_m": 10000,
+        "territory_falloff_m": 5000,
+        "food_range_m": 30000,
+        "exploration_noise_rad": 0.3,
+        "p_pool": 2.0,
+        "r_pool": 1000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s250_m10k_f30k_n0.3_p0.6_r3000",
+        "steps": 250,
+        "spawn_hull_margin_m": 10000,
+        "territory_falloff_m": 5000,
+        "food_range_m": 30000,
+        "exploration_noise_rad": 0.3,
+        "p_pool": 0.6,
+        "r_pool": 3000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s250_m20k_f30k_n0.6_p0.6_r3000",
+        "steps": 250,
+        "spawn_hull_margin_m": 20000,
+        "territory_falloff_m": 10000,
+        "food_range_m": 30000,
+        "exploration_noise_rad": 0.6,
+        "p_pool": 0.6,
+        "r_pool": 3000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s350_m20k_f10k_n0.6_p0.6_r3000",
+        "steps": 350,
+        "spawn_hull_margin_m": 20000,
+        "territory_falloff_m": 10000,
+        "food_range_m": 10000,
+        "exploration_noise_rad": 0.6,
+        "p_pool": 0.6,
+        "r_pool": 3000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s350_m20k_f30k_n0.6_p2_r1000",
+        "steps": 350,
+        "spawn_hull_margin_m": 20000,
+        "territory_falloff_m": 10000,
+        "food_range_m": 30000,
+        "exploration_noise_rad": 0.6,
+        "p_pool": 2.0,
+        "r_pool": 1000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s500_m10k_f10k_n0.6_p0.6_r3000",
+        "steps": 500,
+        "spawn_hull_margin_m": 10000,
+        "territory_falloff_m": 5000,
+        "food_range_m": 10000,
+        "exploration_noise_rad": 0.6,
+        "p_pool": 0.6,
+        "r_pool": 3000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s250_m10k_f10k_n0.3_p2_r1000",
+        "steps": 250,
+        "spawn_hull_margin_m": 10000,
+        "territory_falloff_m": 5000,
+        "food_range_m": 10000,
+        "exploration_noise_rad": 0.3,
+        "p_pool": 2.0,
+        "r_pool": 1000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s500_m20k_f10k_n0.6_p2_r1000",
+        "steps": 500,
+        "spawn_hull_margin_m": 20000,
+        "territory_falloff_m": 10000,
+        "food_range_m": 10000,
+        "exploration_noise_rad": 0.6,
+        "p_pool": 2.0,
+        "r_pool": 1000,
+        "is_default": false
+      },
+      {
+        "variant_id": "pg_s250_m20k_f10k_n0.3_p2_r1000",
+        "steps": 250,
+        "spawn_hull_margin_m": 20000,
+        "territory_falloff_m": 10000,
+        "food_range_m": 10000,
+        "exploration_noise_rad": 0.3,
+        "p_pool": 2.0,
+        "r_pool": 1000,
+        "is_default": false
+      }
+    ]
+  },
+  "stage_A2": {
+    "grid_size": 9,
+    "score": "mean across 12 cells ({U,T,R} x {k=3,k=10} x {500,550}) of (AD - AG) reachable_share in pp",
+    "admissibility": "feasible at 500 & 550 km AND mean intact trip <= 1.10 * AG intact trip on both budgets",
+    "selection": "max score among admissible; within 0.2 pp pick smallest mean intact trip; fallback to AG if none admissible",
+    "variants": [
+      {
+        "variant_id": "ad_f1.5_r1000",
+        "f_div": 1.5,
+        "r_div": 1000
+      },
+      {
+        "variant_id": "ad_f1.5_r2500",
+        "f_div": 1.5,
+        "r_div": 2500
+      },
+      {
+        "variant_id": "ad_f1.5_r5000",
+        "f_div": 1.5,
+        "r_div": 5000
+      },
+      {
+        "variant_id": "ad_f2_r1000",
+        "f_div": 2.0,
+        "r_div": 1000
+      },
+      {
+        "variant_id": "ad_f2_r2500",
+        "f_div": 2.0,
+        "r_div": 2500
+      },
+      {
+        "variant_id": "ad_f2_r5000",
+        "f_div": 2.0,
+        "r_div": 5000
+      },
+      {
+        "variant_id": "ad_f3_r1000",
+        "f_div": 3.0,
+        "r_div": 1000
+      },
+      {
+        "variant_id": "ad_f3_r2500",
+        "f_div": 3.0,
+        "r_div": 2500
+      },
+      {
+        "variant_id": "ad_f3_r5000",
+        "f_div": 3.0,
+        "r_div": 5000
+      }
+    ]
+  },
+  "statistical_families": {
+    "bootstrap": "two-stage paired bootstrap (seeds x trials) computed in memory-bounded chunks (<1 GB), two-sided p-values via bootstrap_pvalue, Holm-Bonferroni correction per family",
+    "H1": "U, size 21, k=3; PG - {AG, MG, KMB*, TO}; budgets 500 & 550; metrics reachable_share & all_connected_share (*KMB excluded if identical to MG)",
+    "H2_non_inferiority": "PG - AG on U, size 21, k=3, reachable_share: lower 90% CI > -2.0 pp at both 500 & 550 km (~1 SD between PG seeds in v2)",
+    "H3": "PG - AG across 12 cells ({U,T,R} x {3,10} x {500,550}), reachable_share, Holm m=12",
+    "H4": "PG - TO and PG - MG across the 12-cell grid, reachable_share, Holm m=24 (m=36 if KMB differs)",
+    "H6": "PG - AD_sel across the 12-cell grid, reachable_share, Holm m=12",
+    "secondary": [
+      "H1-H4 and H6 repeated as separate families for PG_default on C1",
+      "C2 replication of H3, H4, H6 on PG_sel + per-cell sign & p consistency for C1-significant cells",
+      "H5 descriptive: full size x k grid, weighted mission base->target accessibility (targets.csv weights), random_roads/cells, own_path_site, D1-D5"
+    ],
+    "expected_directions_from_pilot": {
+      "T_and_U_k10": "in favor of PG",
+      "U_k3_and_R": "null / no appreciable difference"
+    },
+    "relative_loss_reduction": "1 - (1 - a_PG) / (1 - a_X) with 95% bootstrap CI",
+    "claim_rule": {
+      "A+": "H3 significant in favor of PG in >=1 cell, zero significant H3 negative, H2 passes, same sign in C2, AND H6 significant in favor of PG",
+      "A": "H3 significant in favor of PG in >=1 cell, zero significant H3 negative, H2 passes, same sign in C2, without H6 win",
+      "B": "no significant H3 cells (or H2/replication partial)",
+      "C": "any significant H3 cell against PG",
+      "always_include": "cost in intact mean trip length (%) and mission energy (kWh)"
+    }
+  },
+  "outputs": {
+    "results_dir": "results/budget_v3",
+    "csv_and_json": [
+      "exploration_PG.csv",
+      "exploration_AD.csv",
+      "selection_PG.json",
+      "selection_AD.json",
+      "networks.npz",
+      "networks.csv",
+      "feasibility.csv",
+      "comparison.csv",
+      "tests_H1_C1.csv",
+      "tests_H2_C1.csv",
+      "tests_H3_C1.csv",
+      "tests_H4_C1.csv",
+      "tests_H6_C1.csv",
+      "tests_H1_PGdefault_C1.csv",
+      "tests_H2_PGdefault_C1.csv",
+      "tests_H3_PGdefault_C1.csv",
+      "tests_H4_PGdefault_C1.csv",
+      "tests_H6_PGdefault_C1.csv",
+      "tests_H3_C2.csv",
+      "tests_H4_C2.csv",
+      "tests_H6_C2.csv",
+      "tests_C2_replication.csv",
+      "h5_grid.csv",
+      "mechanism.csv",
+      "ablation_pool.csv",
+      "budgets_450_600.csv",
+      "native.csv",
+      "sensitivity_separation.csv",
+      "adaptation.csv",
+      "run_manifest.json",
+      "run_log.txt"
+    ],
+    "figures_dir": "paper/figures",
+    "tables_dir": "paper/tables",
+    "paper_docs": [
+      "paper/paper_numbers.json",
+      "paper/paper_snippets_en.md",
+      "paper/RESULTS_ru.md",
+      "paper/SUMMARY.md"
+    ]
+  }
+}

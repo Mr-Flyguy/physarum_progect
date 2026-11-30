@@ -1,0 +1,11 @@
+group,parameter,value,role
+Common Ring,guide_mode / separation,"exclusive, 6000 m",Shared across all methods
+Common Ring,ring guide_penalty / range,"0.6, 3000 m",Exclusive leg attraction
+Common Length,budgets / tolerance,"[500, 550] km, -0.5%",Matched physical road length
+A1 Grid (48),steps (no pruning phase),"{250, 350, 500}",Exploration steps = steps
+A1 Grid (48),hull_margin / falloff (m),"{(10k,5k), (20k,10k)}",Local containment field
+A1 Grid (48),food_range_m / noise_rad,"{10k, 30k} / {0.6, 0.3}",Agent foraging and turn noise
+A1 Grid (48),"PG pool (p_pool, r_pool)","{(0.6, 3000), (2.0, 1000)}",Static pool attraction
+A1 Selection,selected PG_sel,pg_default,max_score_admissible
+A2 Grid (9),"AD (f_div, r_div)","{1.5, 2, 3} x {1000, 2500, 5000}",Sequential diversity competitor
+A2 Selection,selected AD_sel,ad_f2_r2500,max_score_admissible
