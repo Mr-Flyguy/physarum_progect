@@ -1,0 +1,141 @@
+{
+  "steps": 350,
+  "agents": 3800,
+  "first_seed": 10100,
+  "seeds": 30,
+  "trials": 512,
+  "failure_seed": 2711,
+  "area_seed": 73103,
+  "cuts": [
+    1,
+    2,
+    3
+  ],
+  "config_sha256": "b4c1792c9c82da63665e4d323485a0498728fa0d3406b74248a652721a4f7668",
+  "surface_signature": "32bc161177c5fbb5dea1b949e2d2cd1c686f3ff85f6090fe0e99c2d768c25e2d",
+  "versions": {
+    "numpy": "1.26.4",
+    "scipy": "1.13.0",
+    "scikit-image": "0.25.2",
+    "numba": "0.61.2",
+    "rasterio": "1.4.3",
+    "pyproj": "3.7.1",
+    "fiona": "1.10.1",
+    "PyYAML": "6.0.1",
+    "matplotlib": "3.8.2",
+    "imageio": "2.37.0",
+    "imageio-ffmpeg": "0.6.0",
+    "python": "3.12.10",
+    "gdal": "3.9.3"
+  },
+  "budget_km": [
+    500,
+    550
+  ],
+  "tolerance_fraction_below": 0.005,
+  "cell_m": 240.0,
+  "scout_margin_m": 10000,
+  "territory_falloff_m": 5000,
+  "remote_threshold_m": 20000,
+  "guide_range_m": 3000.0,
+  "guide_penalty": 0.6,
+  "ring_separation_m": 6000.0,
+  "guide_mode": "exclusive",
+  "centre_margin_m": 5000,
+  "square_side_cells": 21,
+  "square_side_m": 5040.0,
+  "own_path_site_pair": [
+    "B",
+    "A"
+  ],
+  "own_path_site_side_m": 190,
+  "legacy_fixed_site_xy_m": [
+    28440,
+    -23760
+  ],
+  "fixed_site_xy_m": [
+    28440,
+    -23760
+  ],
+  "fixed_site_side_m": 190,
+  "fixed_site_cells": [
+    514513,
+    515507
+  ],
+  "native_cost_route_pairs": [
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      2
+    ],
+    [
+      0,
+      3
+    ],
+    [
+      0,
+      4
+    ],
+    [
+      0,
+      5
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      1,
+      3
+    ],
+    [
+      1,
+      4
+    ],
+    [
+      1,
+      5
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      2,
+      4
+    ],
+    [
+      2,
+      5
+    ],
+    [
+      3,
+      4
+    ],
+    [
+      3,
+      5
+    ],
+    [
+      4,
+      5
+    ]
+  ],
+  "example": {
+    "before_km": 32.79350647362944,
+    "after_km": 33.07468396369025,
+    "lost_km": 25.27821643387311,
+    "seed": 10100,
+    "budget_km": 500,
+    "origin": "C",
+    "destination": "A"
+  },
+  "bootstrap_seed": 761027,
+  "bootstrap_draws": 5000,
+  "mandatory": "all terminals connected after removing each individual road",
+  "primary": "fraction of reachable terminal pairs after three common geographic squares",
+  "selection": "minimum mean intact geometric distance among in-band unions; ties by length then route mask"
+}
