@@ -19,7 +19,7 @@ from scipy.sparse.csgraph import dijkstra
 from skimage.filters import threshold_otsu
 from skimage.morphology import convex_hull_image, skeletonize
 
-from lunar_surface import CONNECTIVITY, terminal_issues
+from .surface import CONNECTIVITY, terminal_issues
 
 
 RESERVE_RADIUS_CELLS = 2

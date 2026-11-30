@@ -12,10 +12,10 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
 import numpy as np
 
-from budget_experiment import geographic_scenarios
-from lunar_network import Network, trace_mask
-from lunar_report import cells_xy, extent
-from lunar_resilience import RoadGraph
+from .budget_experiment import geographic_scenarios
+from .network import Network, trace_mask
+from .report import cells_xy, extent
+from .resilience import RoadGraph
 
 
 def plot_budget(experiment, output):

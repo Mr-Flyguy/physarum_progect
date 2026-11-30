@@ -2,9 +2,9 @@
 import argparse
 from pathlib import Path
 import numpy as np
-from main6 import Experiment
-from lunar_surface import Config, write_csv
-from lunar_network import SlimeMoldSimulation, evaluate, extract_network, reference_paths
+from lunar.cli import Experiment
+from lunar.surface import Config, write_csv
+from lunar.network import SlimeMoldSimulation, evaluate, extract_network, reference_paths
 
 MODES = ("otsu", "log_otsu_anchored_routes", "log_otsu_anchored_routes_8")
 

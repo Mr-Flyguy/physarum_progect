@@ -7,11 +7,11 @@ import numpy as np
 from pyproj import Transformer
 from scipy.ndimage import distance_transform_edt, label
 
-from main6 import Experiment, closure_surface, select_closure, write_network
-from lunar_network import (Network, SlimeMoldSimulation, Surface, baseline_edges,
+from lunar.cli import Experiment, closure_surface, select_closure, write_network
+from lunar.network import (Network, SlimeMoldSimulation, Surface, baseline_edges,
                            evaluate, extract_network, load_edges,
                            reference_paths, trace_mask, trip_roads)
-from lunar_surface import MOON, Config, Prepared, read_csv, write_csv, write_json
+from lunar.surface import MOON, Config, Prepared, read_csv, write_csv, write_json
 
 
 def compare(ex, reference, rows, seed, step, trace, modes, closed):

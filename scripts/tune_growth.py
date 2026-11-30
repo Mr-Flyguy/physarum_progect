@@ -8,10 +8,10 @@ from pathlib import Path
 
 import numpy as np
 import yaml
-from lunar_network import Network, SlimeMoldSimulation, baseline_edges, reference_paths
-from lunar_resilience import RoadGraph
-from lunar_surface import Config, write_csv, write_json
-from main6 import Experiment
+from lunar.network import Network, SlimeMoldSimulation, baseline_edges, reference_paths
+from lunar.resilience import RoadGraph
+from lunar.surface import Config, write_csv, write_json
+from lunar.cli import Experiment
 
 # All candidates use the same terrain, agents' travel rules and skeleton extraction.
 DESIGNS = {

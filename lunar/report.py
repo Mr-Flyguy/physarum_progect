@@ -18,8 +18,8 @@ from matplotlib.lines import Line2D
 import numpy as np
 from pyproj import Transformer
 
-from lunar_network import SlimeMoldSimulation, load_edges, simulate
-from lunar_surface import MOON, write_csv, zone_geometries
+from .network import SlimeMoldSimulation, load_edges, simulate
+from .surface import MOON, write_csv, zone_geometries
 
 
 STYLES = {"astar": ("#e4af37", "--", "^", "A*"),
@@ -155,7 +155,7 @@ def save_figure(fig, directory, name):
 
 
 def plot_resilience(summary, output):
-    from lunar_resilience import METHOD_NAMES
+    from .resilience import METHOD_NAMES
     measures = (("reachable_share", "Доля доступных пар"), ("geometric_efficiency", "Эффективность по длине"),
                 ("mean_reachable_km", "Средний путь доступных пар, км"))
     styles = {"astar": ("#ad5a13", "-", "s"), "mst": ("#555a60", "-", "x"), "kmb": ("#78669e", ":", "d"),

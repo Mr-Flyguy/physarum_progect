@@ -1,8 +1,8 @@
 """Separate the changed slope mask from renormalization of the roughness penalty."""
 import argparse
 from pathlib import Path
-from lunar_surface import Config, Prepared, write_csv
-from lunar_network import Network, Surface, baseline_edges, evaluate, reference_paths
+from lunar.surface import Config, Prepared, write_csv
+from lunar.network import Network, Surface, baseline_edges, evaluate, reference_paths
 
 
 def run(config_path, output):

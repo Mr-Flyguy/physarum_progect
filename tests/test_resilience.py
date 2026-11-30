@@ -3,11 +3,11 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from lunar_network import (Network, SlimeMoldSimulation, Surface, adjacency_for, extract_network, graph_distances,
+from lunar.network import (Network, SlimeMoldSimulation, Surface, adjacency_for, extract_network, graph_distances,
                            path_edges, reference_paths, terminal_path_core, trace_mask)
-from lunar_resilience import Observation, RoadGraph, summarize
-from lunar_budget import budget_networks
-from budget_experiment import geographic_scenarios
+from lunar.resilience import Observation, RoadGraph, summarize
+from lunar.budget import budget_networks
+from lunar.budget_experiment import geographic_scenarios
 
 
 def grid(shape, nodes):

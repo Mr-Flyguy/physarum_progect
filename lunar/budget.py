@@ -8,9 +8,9 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.ndimage import distance_transform_edt
 
-from lunar_network import (Network, Surface, _astar, adjacency_for, critical_bridges, edge,
+from .network import (Network, Surface, _astar, adjacency_for, critical_bridges, edge,
                            graph_distances, path_edges, terminals_linked)
-from lunar_resilience import RoadGraph
+from .resilience import RoadGraph
 
 
 SCOUT_MARGIN_M = 10000

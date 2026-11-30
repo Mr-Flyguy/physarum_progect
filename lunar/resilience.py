@@ -9,10 +9,10 @@ import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import dijkstra
 
-from lunar_network import (RESERVE_COST_FACTOR, RESERVE_RADIUS_CELLS, Network, SlimeMoldSimulation,
+from .network import (RESERVE_COST_FACTOR, RESERVE_RADIUS_CELLS, Network, SlimeMoldSimulation,
                            Surface, adjacency_for, baseline_edges, edge, evaluate, pair_road_network,
                            extract_network, reference_paths, trace_corridors)
-from lunar_surface import write_csv, write_json
+from .surface import write_csv, write_json
 
 
 METHOD_NAMES = {
@@ -206,7 +206,7 @@ def skeleton_networks(surface, settings, seed, food_cache, steps):
 
 
 def shared_site(experiment, baselines, pilot):
-    from main6 import select_closure
+    from .cli import select_closure
     settings = experiment.config.settings["experiment"]
     common = set.intersection(*(network.edges for network in (*pilot.values(), *baselines.values())))
     selected = select_closure(experiment.base, common, settings["closure_half_side_m"])

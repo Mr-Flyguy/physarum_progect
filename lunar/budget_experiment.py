@@ -6,13 +6,13 @@ from itertools import combinations
 import numpy as np
 from scipy.spatial import cKDTree
 
-from lunar_budget import (BUDGET_TOLERANCE, GUIDE_PENALTY, GUIDE_RANGE_M, RING_SEPARATION_M,
+from .budget import (BUDGET_TOLERANCE, GUIDE_PENALTY, GUIDE_RANGE_M, RING_SEPARATION_M,
                           SCOUT_MARGIN_M, TERRITORY_FALLOFF_M, budget_networks)
-from lunar_network import (Network, SlimeMoldSimulation, adjacency_for, baseline_edges, edge, evaluate,
+from .network import (Network, SlimeMoldSimulation, adjacency_for, baseline_edges, edge, evaluate,
                            extract_network, graph_distances, path_edges, reference_paths, save_npz,
                            station_hull_distance)
-from lunar_resilience import Observation, RoadGraph, summarize
-from lunar_surface import make_mask, write_csv, write_json
+from .resilience import Observation, RoadGraph, summarize
+from .surface import make_mask, write_csv, write_json
 
 
 STEPS = 350
