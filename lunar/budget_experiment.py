@@ -8,7 +8,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 from .budget import (BUDGET_TOLERANCE, GUIDE_MODE, GUIDE_PENALTY, GUIDE_RANGE_M, RING_SEPARATION_M,
-                           SCOUT_MARGIN_M, TERRITORY_FALLOFF_M, budget_networks)
+                           SCOUT_MARGIN_M, TERRITORY_FALLOFF_M, budget_networks, ring_separation_metrics)
 from .network import (Network, SlimeMoldSimulation, adjacency_for, baseline_edges, edge, evaluate,
                            extract_network, graph_distances, path_edges, reference_paths, save_npz,
                            station_hull_distance)
@@ -144,6 +144,40 @@ def detour_example(surface, net, origin, destination):
     return before, after, closed, dict(before_km=d0, after_km=d1, lost_km=roads.lengths[idx])
 
 
+def summarize_ring_separation(measured, budgets):
+    rows = []
+    methods = ("physarum", "astar", "mst", "kmb", "terrain")
+    for budget in budgets:
+        for method in methods:
+            group = [r for r in measured if r["method"] == method and r["budget_km"] == budget
+                     and r.get("ring_sep_median_m") is not None]
+            if not group:
+                continue
+            meds = np.array([r["ring_sep_median_m"] for r in group], dtype=float)
+            vulns = np.array([r["ring_vulnerable_share"] for r in group], dtype=float)
+            vkm = np.array([r["ring_vulnerable_km"] for r in group], dtype=float)
+            ekm = np.array([r["ring_eval_km"] for r in group], dtype=float)
+            rkm = np.array([r["ring_km"] for r in group], dtype=float)
+            n = len(group)
+            rows.append(dict(
+                method=method,
+                budget_km=budget,
+                networks=n,
+                ring_sep_median_m_mean=float(meds.mean()),
+                ring_sep_median_m_sd=float(meds.std(ddof=1)) if n > 1 else None,
+                ring_sep_median_m_min=float(meds.min()),
+                ring_sep_median_m_max=float(meds.max()),
+                ring_vulnerable_share_mean=float(vulns.mean()),
+                ring_vulnerable_share_sd=float(vulns.std(ddof=1)) if n > 1 else None,
+                ring_vulnerable_share_min=float(vulns.min()),
+                ring_vulnerable_share_max=float(vulns.max()),
+                ring_vulnerable_km_mean=float(vkm.mean()),
+                ring_eval_km_mean=float(ekm.mean()),
+                ring_km_mean=float(rkm.mean()),
+            ))
+    return rows
+
+
 def run(experiment, output, budgets, first_seed, nseeds, trials, failure_seed, area_seed,
         guide_mode=None, ring_separation_m=None, cached_skeletons=None, write_outputs=True):
     if min(nseeds, trials) < 1 or min(first_seed, failure_seed, area_seed) < 0:
@@ -165,7 +199,7 @@ def run(experiment, output, budgets, first_seed, nseeds, trials, failure_seed, a
     stored, example = {}, {}
     energy_settings = config.settings["rover"]
 
-    def observe(method, seed, budget, net, ring_km=None, trace_remote=None):
+    def observe(method, seed, budget, net, ring_km=None, trace_remote=None, ring_sep=None, ring_legs=None):
         key = dict(method=method, seed=seed, budget_km=budget)
         metrics, _ = evaluate(surface, net, reference, energy_settings)
         graph = RoadGraph(surface, net)
@@ -176,9 +210,15 @@ def run(experiment, output, budgets, first_seed, nseeds, trials, failure_seed, a
         if budget and (two_routes != 1 or not all(np.isfinite(graph.distances([r])).all()
                                                   for r in range(len(graph.chains)))):
             raise ValueError(f"Не пройдена проверка всех одиночных разрывов: {key}")
+        sep_median = ring_sep["ring_sep_median_m"] if ring_sep else None
+        vuln_share = ring_sep["ring_vulnerable_share"] if ring_sep else None
+        vuln_km = ring_sep["ring_vulnerable_km"] if ring_sep else None
+        eval_km = ring_sep["ring_eval_km"] if ring_sep else None
         built = dict(TL_km=metrics["TL_km"], weighted_energy_kWh=metrics["weighted_energy_kWh"],
-                     road_count=len(graph.chains), two_route_share=two_routes, remote_km=remote_km)
+                     road_count=len(graph.chains), two_route_share=two_routes, remote_km=remote_km,
+                     ring_sep_median_m=sep_median, ring_vulnerable_share=vuln_share)
         measured.append(dict(**key, **built, all_connected=bool(np.isfinite(intact).all()), ring_km=ring_km,
+                             ring_vulnerable_km=vuln_km, ring_eval_km=eval_km,
                              ca_km=intact[ca] if ca is not None else None, trace_remote_share=trace_remote))
         def record(damage, cuts, distances, lost, km, hits):
             sample = Observation(built, distances, intact, lost, km)
@@ -195,6 +235,15 @@ def run(experiment, output, budgets, first_seed, nseeds, trials, failure_seed, a
             record(*result)
         if budget:
             stored[f"{method}_{seed}_{budget:g}"] = edges
+            if ring_sep is not None and seed in ("", first_seed) and budget == max(budgets):
+                vuln_edges = ring_sep["vulnerable_edges"]
+                example[f"vulnerable_{method}_{budget:g}"] = (
+                    np.array(sorted(vuln_edges), dtype=np.int32).reshape(-1, 2)
+                )
+                ring_all = set().union(*(ring_legs or ()))
+                example[f"ring_{method}_{budget:g}"] = (
+                    np.array(sorted(ring_all), dtype=np.int32).reshape(-1, 2)
+                )
         elif seed in ("", first_seed):
             example[method] = edges
 
@@ -207,12 +256,17 @@ def run(experiment, output, budgets, first_seed, nseeds, trials, failure_seed, a
             ring_separation_m=opts["ring_separation_m"],
             guide_mode=opts["guide_mode"],
         )
+        square_side_m = opts["square_side_cells"] * surface.cell
+        ring_sep_cache = None
         for budget, design in designs.items():
             feasible.append(dict(method=method, seed=seed, budget_km=budget, feasible=design is not None,
                                  length_km=design.length_km if design else None,
                                  selected_mask=design.route_mask if design else None))
             if design is not None:
-                observe(method, seed, budget, design.network, design.ring_km)
+                if ring_sep_cache is None:
+                    ring_sep_cache = ring_separation_metrics(surface, design.ring_legs, square_side_m)
+                observe(method, seed, budget, design.network, design.ring_km,
+                        ring_sep=ring_sep_cache, ring_legs=design.ring_legs)
 
     for method in ("astar", "mst", "kmb"):
         net = Network(baseline_edges(method, surface, routes, reference), set(surface.nodes))
@@ -263,6 +317,7 @@ def run(experiment, output, budgets, first_seed, nseeds, trials, failure_seed, a
     write_csv(output/"by_network.csv", details)
     write_csv(output/"networks.csv", measured)
     write_csv(output/"feasibility.csv", feasible)
+    write_csv(output/"ring_separation.csv", summarize_ring_separation(measured, budgets))
     write_csv(output/"paired_intervals.csv", paired_intervals(samples, budgets))
     write_csv(output/"area_centres.csv", [dict(trial=j+1, **{f"cell_{i+1}":int(c) for i,c in enumerate(row)})
                                          for j,row in enumerate(centres)])

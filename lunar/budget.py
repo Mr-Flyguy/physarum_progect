@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from scipy.ndimage import distance_transform_edt
+from scipy.spatial import cKDTree
 
 from .network import (Network, Surface, _astar, adjacency_for, critical_bridges, edge,
                            graph_distances, path_edges, terminals_linked)
@@ -148,6 +149,64 @@ class BudgetDesign:
     ring_km: float
     route_mask: int
     ring_legs: list = None
+
+
+def ring_separation_metrics(surface, ring_legs, square_side_m, station_margin_m=5000.0):
+    """Measure distance from each ring cell >5 km from stations to the nearest cell of another leg."""
+    if not ring_legs:
+        return dict(ring_sep_median_m=None, ring_vulnerable_share=None,
+                    ring_vulnerable_total_share=None, ring_vulnerable_km=None,
+                    ring_eval_km=None, vulnerable_edges=set())
+    stations = np.zeros(surface.shape, dtype=bool)
+    stations.flat[surface.nodes] = True
+    station_dist_m = distance_transform_edt(~stations) * surface.cell
+    cell_legs = defaultdict(set)
+    cell_length_km = defaultdict(float)
+    ring_edges = set()
+    for leg_idx, leg in enumerate(ring_legs):
+        for u, v in leg:
+            e = edge(u, v)
+            ring_edges.add(e)
+            cell_legs[u].add(leg_idx)
+            cell_legs[v].add(leg_idx)
+    for u, v in ring_edges:
+        half_km = surface.length(u, v) / 2000.0
+        cell_length_km[u] += half_km
+        cell_length_km[v] += half_km
+    ring_km = sum(cell_length_km.values())
+
+    leg_cells = [sorted({u for e in leg for u in e}) for leg in ring_legs]
+    cell_sep_m = {}
+    for leg_idx, cells in enumerate(leg_cells):
+        eval_cells = [c for c in cells if len(cell_legs[c]) == 1 and station_dist_m.flat[c] > station_margin_m]
+        other_cells = sorted({c for j, other in enumerate(leg_cells) if j != leg_idx for c in other})
+        if not eval_cells or not other_cells:
+            continue
+        other_rc = np.column_stack(np.divmod(np.asarray(other_cells, dtype=np.int64), surface.w))
+        eval_rc = np.column_stack(np.divmod(np.asarray(eval_cells, dtype=np.int64), surface.w))
+        dists_cells, _ = cKDTree(other_rc).query(eval_rc, k=1)
+        for c, d_cells in zip(eval_cells, dists_cells):
+            cell_sep_m[c] = float(d_cells * surface.cell)
+    for c, legs_here in cell_legs.items():
+        if len(legs_here) > 1 and station_dist_m.flat[c] > station_margin_m:
+            cell_sep_m[c] = 0.0
+
+    if not cell_sep_m:
+        return dict(ring_sep_median_m=None, ring_vulnerable_share=None,
+                    ring_vulnerable_total_share=None, ring_vulnerable_km=0.0,
+                    ring_eval_km=0.0, vulnerable_edges=set())
+    eval_km = sum(cell_length_km[c] for c in cell_sep_m)
+    vulnerable_cells = {c for c, d in cell_sep_m.items() if d < square_side_m}
+    vulnerable_km = sum(cell_length_km[c] for c in vulnerable_cells)
+    vulnerable_edges = {e for e in ring_edges if e[0] in vulnerable_cells or e[1] in vulnerable_cells}
+    return dict(
+        ring_sep_median_m=float(np.median(list(cell_sep_m.values()))),
+        ring_vulnerable_share=(vulnerable_km / eval_km) if eval_km > 0 else None,
+        ring_vulnerable_total_share=(vulnerable_km / ring_km) if ring_km > 0 else None,
+        ring_vulnerable_km=float(vulnerable_km),
+        ring_eval_km=float(eval_km),
+        vulnerable_edges=vulnerable_edges,
+    )
 
 
 def short_connections(surface, ring, routes):

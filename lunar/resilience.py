@@ -165,7 +165,10 @@ def summarize(observations, direct):
         extra = np.zeros_like(o.distances)
         np.subtract(o.distances, o.intact, where=np.isfinite(o.distances), out=extra)
         detour_sum += extra.sum()
-    means = {name: np.mean([o.built[name] for o in observations]) for name in observations[0].built}
+    means = {}
+    for name in observations[0].built:
+        values = [o.built[name] for o in observations if o.built[name] is not None]
+        means[name] = float(np.mean(values)) if values else None
     energy = [o.built["weighted_energy_kWh"] for o in observations if np.isfinite(o.built["weighted_energy_kWh"])]
     weights = [len(o.distances) for o in observations]
     share_sd = np.std([np.isfinite(o.distances).mean() for o in observations], ddof=1) if len(observations) > 1 else None
