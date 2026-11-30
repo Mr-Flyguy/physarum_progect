@@ -27,6 +27,7 @@ BOOTSTRAP_SEED = 761027
 BOOTSTRAP_DRAWS = 5000
 # Local projected metres. This location is fixed independently of the validation designs.
 FIXED_XY = (28440, -23760)
+SITE_HALF_SIDE_M = 95
 
 
 def budget_options(config, budgets=None, guide_mode=None, ring_separation_m=None):
@@ -90,7 +91,43 @@ def geographic_scenarios(roads, width, centres, fixed, zone_half_cells=ZONE_HALF
             hit += bool(failed)
         yield "shared_squares", k, np.stack(matrices), np.mean(losses), np.mean(km), hit
     failed = sorted(set().union(*(roads.cell_roads.get(c, ()) for c in fixed)))
-    yield "shared_site", 1, roads.distances(failed)[None, :], len(failed), roads.lengths[failed].sum(), int(bool(failed))
+    yield "shared_site_legacy", 1, roads.distances(failed)[None, :], len(failed), roads.lengths[failed].sum(), int(bool(failed))
+
+
+def _cell_center_xy(surface, node):
+    row, col = divmod(int(node), surface.w)
+    return surface.prepared.affine * (col + 0.5, row + 0.5)
+
+
+def _geometric_midpoint(surface, edges, origin, destination):
+    lengths = {e: surface.length(*e) / 1000 for e in edges}
+    distances, parents = graph_distances(adjacency_for(edges), lengths, origin)
+    if destination not in distances or distances[destination] <= 0:
+        return None, math.inf, None
+    nodes = [destination]
+    while nodes[-1] != origin:
+        nodes.append(parents[nodes[-1]])
+    before = nodes[::-1]
+    d0 = distances[destination]
+    changes = list(zip(before, before[1:]))
+    cumulative = np.cumsum([lengths[edge(*e)] for e in changes])
+    midpoint = edge(*changes[int(cumulative.searchsorted(d0 / 2))])
+    return before, d0, midpoint
+
+
+def own_path_site_scenario(surface, net, roads, origin, destination, half_side_m=SITE_HALF_SIDE_M):
+    """Close a 190x190 m square at the midpoint of the network's own shortest origin->destination path."""
+    _, _, midpoint = _geometric_midpoint(surface, net.edges, origin, destination)
+    if midpoint is None:
+        return "own_path_site", 1, roads.distances()[None, :], 0, 0.0, 0
+    x, y = np.mean([_cell_center_xy(surface, u) for u in midpoint], axis=0)
+    corners = [(x - half_side_m, y - half_side_m), (x + half_side_m, y - half_side_m),
+               (x + half_side_m, y + half_side_m), (x - half_side_m, y + half_side_m),
+               (x - half_side_m, y - half_side_m)]
+    cells = np.flatnonzero(make_mask([{"type": "Polygon", "coordinates": [corners]}],
+                                     surface.shape, surface.prepared.affine))
+    failed = sorted(set().union(*(roads.cell_roads.get(c, ()) for c in cells)))
+    return "own_path_site", 1, roads.distances(failed)[None, :], len(failed), roads.lengths[failed].sum(), int(bool(failed))
 
 
 def pack_edges(net):
@@ -126,22 +163,16 @@ def paired_intervals(samples, budgets):
 
 def detour_example(surface, net, origin, destination):
     """Remove the road containing the halfway point of the intact geometric path."""
-    def route(edges):
-        lengths = {e:surface.length(*e)/1000 for e in edges}
-        distances, parents = graph_distances(adjacency_for(edges), lengths, origin)
-        nodes = [destination]
-        while nodes[-1] != origin:
-            nodes.append(parents[nodes[-1]])
-        return nodes[::-1], distances[destination]
-    before, d0 = route(net.edges)
-    changes = list(zip(before, before[1:]))
-    cumulative = np.cumsum([surface.length(*e)/1000 for e in changes])
-    midpoint = edge(*changes[cumulative.searchsorted(d0/2)])
+    before, d0, midpoint = _geometric_midpoint(surface, net.edges, origin, destination)
     roads = RoadGraph(surface, net)
     idx = next(i for i, chain in enumerate(roads.chains) if midpoint in path_edges(chain))
     closed = roads.chains[idx]
-    after, d1 = route(net.edges - path_edges(closed))
-    return before, after, closed, dict(before_km=d0, after_km=d1, lost_km=roads.lengths[idx])
+    lengths = {e: surface.length(*e) / 1000 for e in net.edges - path_edges(closed)}
+    distances, parents = graph_distances(adjacency_for(lengths), lengths, origin)
+    after = [destination]
+    while after[-1] != origin:
+        after.append(parents[after[-1]])
+    return before, after[::-1], closed, dict(before_km=d0, after_km=distances[destination], lost_km=roads.lengths[idx])
 
 
 def summarize_ring_separation(measured, budgets):
@@ -195,6 +226,7 @@ def run(experiment, output, budgets, first_seed, nseeds, trials, failure_seed, a
     direct = np.array([np.linalg.norm(xy[i]-xy[j])*surface.cell/1000 for i,j in station_pairs])
     ids = [t["id"] for t in surface.terminals]
     ca = next((p for p,(i,j) in enumerate(station_pairs) if {ids[i],ids[j]} == {"C","A"}), None)
+    ba_nodes = (surface.nodes[ids.index("B")], surface.nodes[ids.index("A")]) if {"B", "A"} <= set(ids) else None
     measured, details, feasible, samples, hit_counts = [], [], [], defaultdict(list), defaultdict(int)
     stored, example = {}, {}
     energy_settings = config.settings["rover"]
@@ -236,6 +268,8 @@ def run(experiment, output, budgets, first_seed, nseeds, trials, failure_seed, a
             record(damage, cuts, distances, lost, km, None if damage=="intact" else len(distances))
         for result in geographic_scenarios(graph, surface.w, centres, fixed, opts["zone_half_cells"]):
             record(*result)
+        if ba_nodes is not None:
+            record(*own_path_site_scenario(surface, net, graph, *ba_nodes))
         if budget:
             stored[f"{method}_{seed}_{budget:g}"] = edges
             if ring_sep is not None and seed in ("", first_seed) and budget == max(budgets):
@@ -343,7 +377,9 @@ def run(experiment, output, budgets, first_seed, nseeds, trials, failure_seed, a
         ring_separation_m=opts["ring_separation_m"], guide_mode=opts["guide_mode"],
         centre_margin_m=CENTRE_MARGIN_M,
         square_side_cells=opts["square_side_cells"], square_side_m=opts["square_side_cells"]*surface.cell,
-        fixed_site_xy_m=FIXED_XY, fixed_site_side_m=190, fixed_site_cells=fixed.tolist(),
+        own_path_site_pair=["B", "A"], own_path_site_side_m=2*SITE_HALF_SIDE_M,
+        legacy_fixed_site_xy_m=FIXED_XY, fixed_site_xy_m=FIXED_XY,
+        fixed_site_side_m=2*SITE_HALF_SIDE_M, fixed_site_cells=fixed.tolist(),
         native_cost_route_pairs=list(sorted(routes)), example=case, bootstrap_seed=BOOTSTRAP_SEED,
         bootstrap_draws=BOOTSTRAP_DRAWS,
         mandatory="all terminals connected after removing each individual road",
