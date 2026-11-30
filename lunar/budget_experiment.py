@@ -214,10 +214,13 @@ def run(experiment, output, budgets, first_seed, nseeds, trials, failure_seed, a
         vuln_share = ring_sep["ring_vulnerable_share"] if ring_sep else None
         vuln_km = ring_sep["ring_vulnerable_km"] if ring_sep else None
         eval_km = ring_sep["ring_eval_km"] if ring_sep else None
+        ring_share = (ring_km / metrics["TL_km"]) if (ring_km is not None and metrics["TL_km"]) else None
+        added_astar_km = (metrics["TL_km"] - ring_km) if ring_km is not None else None
         built = dict(TL_km=metrics["TL_km"], weighted_energy_kWh=metrics["weighted_energy_kWh"],
                      road_count=len(graph.chains), two_route_share=two_routes, remote_km=remote_km,
+                     ring_km=ring_km, ring_share=ring_share, added_astar_km=added_astar_km,
                      ring_sep_median_m=sep_median, ring_vulnerable_share=vuln_share)
-        measured.append(dict(**key, **built, all_connected=bool(np.isfinite(intact).all()), ring_km=ring_km,
+        measured.append(dict(**key, **built, all_connected=bool(np.isfinite(intact).all()),
                              ring_vulnerable_km=vuln_km, ring_eval_km=eval_km,
                              ca_km=intact[ca] if ca is not None else None, trace_remote_share=trace_remote))
         def record(damage, cuts, distances, lost, km, hits):
