@@ -134,6 +134,33 @@ def pack_edges(net):
     return np.array(sorted(net.edges), dtype=np.int32).reshape(-1, 2)
 
 
+def bootstrap_pvalue(draws):
+    """Two-sided bootstrap p-value from Monte Carlo difference draws around zero."""
+    draws = np.asarray(draws, dtype=float)
+    n = draws.size
+    if n == 0:
+        return math.nan
+    ties = 0.5 * float(np.sum(draws == 0))
+    p_le = (float(np.sum(draws < 0)) + ties + 1.0) / (n + 1.0)
+    p_ge = (float(np.sum(draws > 0)) + ties + 1.0) / (n + 1.0)
+    return float(min(1.0, 2.0 * min(p_le, p_ge)))
+
+
+def holm_adjust(p_values):
+    """Holm-Bonferroni step-down adjusted p-values preserving input order."""
+    m = len(p_values)
+    if m == 0:
+        return []
+    order = sorted(range(m), key=lambda i: p_values[i])
+    adjusted = [0.0] * m
+    running = 0.0
+    for rank, idx in enumerate(order):
+        candidate = (m - rank) * float(p_values[idx])
+        running = min(1.0, max(running, candidate))
+        adjusted[idx] = running
+    return adjusted
+
+
 def paired_intervals(samples, budgets):
     """Resample initial conditions and shared triplets, keeping all 15 pairs together."""
     rows = []
@@ -157,7 +184,11 @@ def paired_intervals(samples, budgets):
                 draws = np.sum((seed_weights @ differences)*trial_weights, axis=1)
                 lo, hi = np.quantile(draws, [.025, .975])
                 rows.append(dict(budget_km=budget, reference=method, metric=metric,
-                                 difference_pp=differences.mean(), lower_95_pp=lo, upper_95_pp=hi))
+                                 difference_pp=differences.mean(), lower_95_pp=lo, upper_95_pp=hi,
+                                 p_value=bootstrap_pvalue(draws)))
+    adjusted = holm_adjust([row["p_value"] for row in rows])
+    for row, p_adj in zip(rows, adjusted):
+        row["p_holm"] = p_adj
     return rows
 
 
