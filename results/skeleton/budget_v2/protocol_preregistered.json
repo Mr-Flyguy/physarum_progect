@@ -1,0 +1,172 @@
+{
+  "preregistered_before_final_run": true,
+  "timestamp_utc": "2026-11-30T21:32:54.101344+00:00",
+  "config_sha256": "b4c1792c9c82da63665e4d323485a0498728fa0d3406b74248a652721a4f7668",
+  "surface_signature": "32bc161177c5fbb5dea1b949e2d2cd1c686f3ff85f6090fe0e99c2d768c25e2d",
+  "primary_configuration": {
+    "guide_mode": "exclusive",
+    "ring_separation_m": 6000.0,
+    "budgets_km": [
+      500,
+      550
+    ],
+    "tolerance_fraction_below": 0.005,
+    "guide_penalty": 0.6,
+    "guide_range_m": 3000.0,
+    "reserve_cost_factor": 2.0,
+    "square_side_cells": 21,
+    "square_side_m": 5040.0,
+    "centre_margin_m": 5000,
+    "steps": 350,
+    "agents": 3800,
+    "scout_margin_m": 10000,
+    "territory_falloff_m": 5000
+  },
+  "evaluation": {
+    "first_seed": 10100,
+    "seeds": 30,
+    "trials": 512,
+    "failure_seed": 2711,
+    "area_seed": 73103,
+    "cuts": [
+      1,
+      2,
+      3
+    ],
+    "bootstrap_seed": 761027,
+    "bootstrap_draws": 5000
+  },
+  "parameter_selection_rule": {
+    "ring_separation_m": "Physical rule: 6000 m > square_side_m (5040 m); chosen a priori without outcome tuning.",
+    "guide_mode": "Structural rule: exclusive removes guide cells within ring_separation_m of already laid legs to avoid corridor collapse; static retained only as ablation.",
+    "shared_across_methods": "Identical parameters and procedure applied to physarum, astar, mst, kmb, and terrain.",
+    "tuning_separation": "All code debugging and test checks used seeds 20000-20009 and area_seed=88101 prior to final run."
+  },
+  "primary_metric": "reachable_share after 3 common 21x21 geographic squares (shared_squares, cuts=3) at budgets 500 and 550 km",
+  "secondary_metrics": [
+    "all_connected_share after shared_squares (cuts=1, 2, 3)",
+    "random_roads and random_cells (cuts=1, 2, 3)",
+    "own_path_site (190x190 m square at B->A shortest-path midpoint): reachable_share, mean_detour_reachable_km, mean_failed_road_km",
+    "shared_site_legacy (FIXED_XY=(28440, -23760), 190x190 m) retained as legacy reference",
+    "ring_sep_median_m and ring_vulnerable_share (ring cells >5 km from stations with distance <5040 m to another tour leg)",
+    "ring_km, ring_share = ring_km / TL_km, added_astar_km"
+  ],
+  "planned_comparisons": [
+    {
+      "budget_km": 500,
+      "reference": "astar",
+      "metric": "reachable_share",
+      "difference": "physarum - astar"
+    },
+    {
+      "budget_km": 500,
+      "reference": "astar",
+      "metric": "all_connected_share",
+      "difference": "physarum - astar"
+    },
+    {
+      "budget_km": 500,
+      "reference": "mst",
+      "metric": "reachable_share",
+      "difference": "physarum - mst"
+    },
+    {
+      "budget_km": 500,
+      "reference": "mst",
+      "metric": "all_connected_share",
+      "difference": "physarum - mst"
+    },
+    {
+      "budget_km": 500,
+      "reference": "kmb",
+      "metric": "reachable_share",
+      "difference": "physarum - kmb"
+    },
+    {
+      "budget_km": 500,
+      "reference": "kmb",
+      "metric": "all_connected_share",
+      "difference": "physarum - kmb"
+    },
+    {
+      "budget_km": 500,
+      "reference": "terrain",
+      "metric": "reachable_share",
+      "difference": "physarum - terrain"
+    },
+    {
+      "budget_km": 500,
+      "reference": "terrain",
+      "metric": "all_connected_share",
+      "difference": "physarum - terrain"
+    },
+    {
+      "budget_km": 550,
+      "reference": "astar",
+      "metric": "reachable_share",
+      "difference": "physarum - astar"
+    },
+    {
+      "budget_km": 550,
+      "reference": "astar",
+      "metric": "all_connected_share",
+      "difference": "physarum - astar"
+    },
+    {
+      "budget_km": 550,
+      "reference": "mst",
+      "metric": "reachable_share",
+      "difference": "physarum - mst"
+    },
+    {
+      "budget_km": 550,
+      "reference": "mst",
+      "metric": "all_connected_share",
+      "difference": "physarum - mst"
+    },
+    {
+      "budget_km": 550,
+      "reference": "kmb",
+      "metric": "reachable_share",
+      "difference": "physarum - kmb"
+    },
+    {
+      "budget_km": 550,
+      "reference": "kmb",
+      "metric": "all_connected_share",
+      "difference": "physarum - kmb"
+    },
+    {
+      "budget_km": 550,
+      "reference": "terrain",
+      "metric": "reachable_share",
+      "difference": "physarum - terrain"
+    },
+    {
+      "budget_km": 550,
+      "reference": "terrain",
+      "metric": "all_connected_share",
+      "difference": "physarum - terrain"
+    }
+  ],
+  "multiple_comparison_correction": "Holm-Bonferroni step-down across all 16 comparisons in paired_intervals.csv (alpha=0.05)",
+  "planned_sensitivity_and_ablations": {
+    "sensitivity_separations_m": [
+      2400.0,
+      4000.0,
+      6000.0,
+      8000.0
+    ],
+    "sensitivity_guide_mode": "exclusive",
+    "ablation_static": {
+      "guide_mode": "static",
+      "ring_separation_m": 6000.0,
+      "output": "results/skeleton/budget_v2/ablation_static"
+    }
+  },
+  "legacy_fixed_site_xy_m": [
+    28440,
+    -23760
+  ],
+  "own_path_site_side_m": 190
+}
