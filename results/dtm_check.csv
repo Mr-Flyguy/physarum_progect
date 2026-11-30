@@ -1,0 +1,2 @@
+target,dtm_file,dtm_sha256,dtm_url,coverage,dtm_max_slope_deg,dtm_p95_slope_deg,dtm_share_slope_gt_25,model_max_slope_deg
+C,data/raw/NAC_DTM_ARISTARCHU4.TIF,9683099448c0d4d4e2b1b71ef8d3113152296150bb9ee00fdced2899d2930d08,https://data.lroc.im-ldi.com/lroc/view_rdr_product/NAC_DTM_ARISTARCHU4,1.0,32.80255889892578,16.851701736450195,0.0027083333333333334,12.5538225

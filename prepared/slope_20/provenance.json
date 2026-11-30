@@ -1,0 +1,122 @@
+{
+  "preparation_key": "7148c4e58f149b01afc7d29788c54516218d0c410f2a725cebac4b70216af2eb",
+  "config_sha256": "43b40330a3f1d0308c8104676e5b5a63fb93f37ef2715896f4e82c6cb36eec89",
+  "sources": {
+    "dem": {
+      "version": "V2.0",
+      "label": {
+        "path": "data/raw/sldem2015_512_00n_30n_270_315_float.lbl",
+        "url": "https://pds-geosciences.wustl.edu/lro/lro-l-lola-3-rdr-v1/lrolol_1xxx/data/sldem2015/tiles/float_img/sldem2015_512_00n_30n_270_315_float.lbl",
+        "size": 4696,
+        "mtime_ns": 1795380078787093577,
+        "sha256": "299f88c6eb2da37455badeaf95f1123e0b342d1f8100fe8f6c17e3a39a0359d5"
+      },
+      "image": {
+        "path": "data/raw/sldem2015_512_00n_30n_270_315_float.img",
+        "url": "https://pds-geosciences.wustl.edu/lro/lro-l-lola-3-rdr-v1/lrolol_1xxx/data/sldem2015/tiles/float_img/sldem2015_512_00n_30n_270_315_float.img",
+        "size": 1415577600,
+        "mtime_ns": 1795377586706608680,
+        "sha256": "568fced31b93a7bcb20aa51cb8bf784154ee65ed8150600f4fe655e647d38b83"
+      },
+      "driver": "PDS",
+      "src_crs": "PROJCRS[\"SIMPLE_CYLINDRICAL MOON\",BASEGEOGCRS[\"GCS_MOON\",DATUM[\"D_MOON\",ELLIPSOID[\"MOON\",1737400,0,LENGTHUNIT[\"metre\",1,ID[\"EPSG\",9001]]]],PRIMEM[\"Reference_Meridian\",0,ANGLEUNIT[\"degree\",0.0174532925199433,ID[\"EPSG\",9122]]]],CONVERSION[\"unnamed\",METHOD[\"Equidistant Cylindrical (Spherical)\",ID[\"EPSG\",1029]],PARAMETER[\"Latitude of 1st standard parallel\",0,ANGLEUNIT[\"degree\",0.0174532925199433],ID[\"EPSG\",8823]],PARAMETER[\"Longitude of natural origin\",180,ANGLEUNIT[\"degree\",0.0174532925199433],ID[\"EPSG\",8802]],PARAMETER[\"False easting\",0,LENGTHUNIT[\"metre\",1],ID[\"EPSG\",8806]],PARAMETER[\"False northing\",0,LENGTHUNIT[\"metre\",1],ID[\"EPSG\",8807]]],CS[Cartesian,2],AXIS[\"easting\",east,ORDER[1],LENGTHUNIT[\"metre\",1,ID[\"EPSG\",9001]]],AXIS[\"northing\",north,ORDER[2],LENGTHUNIT[\"metre\",1,ID[\"EPSG\",9001]]]]",
+      "src_affine": [
+        59.2252938,
+        0.0,
+        2729101.538304,
+        0.0,
+        -59.2252938,
+        909700.512768
+      ],
+      "src_shape": [
+        15360,
+        23040
+      ],
+      "window_affine": [
+        59.2252938,
+        0.0,
+        3797762.7396312,
+        0.0,
+        -59.2252938,
+        881686.9488006
+      ],
+      "driver_scale": 1.0,
+      "driver_offset": 1737.4,
+      "read_applies_scale": false,
+      "raw_dtype": "float32",
+      "conversion": "relative elevation m = 1000 * DN"
+    },
+    "ra": {
+      "version": "V6.0",
+      "label": {
+        "path": "data/raw/dgdr_ra_avg_cyl_128_img.lbl",
+        "url": "https://pds-geosciences.wustl.edu/lro/urn-nasa-pds-lro_diviner_derived1/data_derived_gdr_l3/cylindrical/img/dgdr_ra_avg_cyl_128_img.lbl",
+        "size": 4696,
+        "mtime_ns": 1795380079718190575,
+        "sha256": "1022ddf744bdc1eda3a15cdc547295ae0a20da92daabf313d91ff57f1a5e962f"
+      },
+      "image": {
+        "path": "data/raw/dgdr_ra_avg_cyl_128_img.img",
+        "url": "https://pds-geosciences.wustl.edu/lro/urn-nasa-pds-lro_diviner_derived1/data_derived_gdr_l3/cylindrical/img/dgdr_ra_avg_cyl_128_img.img",
+        "size": 1887436800,
+        "mtime_ns": 1795378340508563542,
+        "sha256": "ab6151af49860458d737583c1b524c12ee597c969c8f5544147b3d2389fde694"
+      },
+      "driver": "PDS",
+      "src_crs": "PROJCRS[\"SIMPLE_CYLINDRICAL MOON\",BASEGEOGCRS[\"GCS_MOON\",DATUM[\"D_MOON\",ELLIPSOID[\"MOON\",1737400,0,LENGTHUNIT[\"metre\",1,ID[\"EPSG\",9001]]]],PRIMEM[\"Reference_Meridian\",0,ANGLEUNIT[\"degree\",0.0174532925199433,ID[\"EPSG\",9122]]]],CONVERSION[\"unnamed\",METHOD[\"Equidistant Cylindrical (Spherical)\",ID[\"EPSG\",1029]],PARAMETER[\"Latitude of 1st standard parallel\",0,ANGLEUNIT[\"degree\",0.0174532925199433],ID[\"EPSG\",8823]],PARAMETER[\"Longitude of natural origin\",180,ANGLEUNIT[\"degree\",0.0174532925199433],ID[\"EPSG\",8802]],PARAMETER[\"False easting\",0,LENGTHUNIT[\"metre\",1],ID[\"EPSG\",8806]],PARAMETER[\"False northing\",0,LENGTHUNIT[\"metre\",1],ID[\"EPSG\",8807]]],CS[Cartesian,2],AXIS[\"easting\",east,ORDER[1],LENGTHUNIT[\"metre\",1,ID[\"EPSG\",9001]]],AXIS[\"northing\",north,ORDER[2],LENGTHUNIT[\"metre\",1,ID[\"EPSG\",9001]]]]",
+      "src_affine": [
+        236.901175,
+        0.0,
+        -5458203.072,
+        0.0,
+        -236.901175,
+        2425868.032
+      ],
+      "src_shape": [
+        20480,
+        46080
+      ],
+      "window_affine": [
+        236.901175,
+        0.0,
+        3797052.032900001,
+        0.0,
+        -236.901175,
+        882456.8768750001
+      ],
+      "driver_scale": 0.001,
+      "driver_offset": 0.0,
+      "read_applies_scale": false,
+      "raw_dtype": "int16",
+      "invalid_dn_in_source_window": 0,
+      "conversion": "RA = 0.001 * DN, excluding DN=-32768 and RA outside [0,1]"
+    }
+  },
+  "crs_wkt": "PROJCRS[\"unknown\",BASEGEOGCRS[\"unknown\",DATUM[\"unknown\",ELLIPSOID[\"unknown\",1737400,0,LENGTHUNIT[\"metre\",1,ID[\"EPSG\",9001]]]],PRIMEM[\"Reference meridian\",0,ANGLEUNIT[\"degree\",0.0174532925199433,ID[\"EPSG\",9122]]]],CONVERSION[\"unknown\",METHOD[\"Modified Azimuthal Equidistant\",ID[\"EPSG\",9832]],PARAMETER[\"Latitude of natural origin\",25.75,ANGLEUNIT[\"degree\",0.0174532925199433],ID[\"EPSG\",8801]],PARAMETER[\"Longitude of natural origin\",309.75,ANGLEUNIT[\"degree\",0.0174532925199433],ID[\"EPSG\",8802]],PARAMETER[\"False easting\",0,LENGTHUNIT[\"metre\",1],ID[\"EPSG\",8806]],PARAMETER[\"False northing\",0,LENGTHUNIT[\"metre\",1],ID[\"EPSG\",8807]]],CS[Cartesian,2],AXIS[\"(E)\",east,ORDER[1],LENGTHUNIT[\"metre\",1,ID[\"EPSG\",9001]]],AXIS[\"(N)\",north,ORDER[2],LENGTHUNIT[\"metre\",1,ID[\"EPSG\",9001]]]]",
+  "affine": [
+    240.0,
+    0.0,
+    -119280.0,
+    0.0,
+    -240.0,
+    100560.0
+  ],
+  "shape": [
+    830,
+    994
+  ],
+  "tri_p95_m": 9.290459632873535,
+  "slope_limit_deg": 20,
+  "blocked_bits": {
+    "nodata": 1,
+    "geology": 2,
+    "slope": 4,
+    "outside": 8,
+    "closure": 16,
+    "coverage": 32
+  },
+  "terminal_issues": {
+    "M": "blocked bits=4"
+  },
+  "connectivity": "8-neighbour, both orthogonals required for diagonals"
+}

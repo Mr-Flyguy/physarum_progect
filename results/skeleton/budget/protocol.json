@@ -1,0 +1,130 @@
+{
+  "steps": 350,
+  "agents": 3800,
+  "first_seed": 10100,
+  "seeds": 30,
+  "trials": 512,
+  "failure_seed": 2711,
+  "area_seed": 73103,
+  "cuts": [
+    1,
+    2,
+    3
+  ],
+  "config_sha256": "43b40330a3f1d0308c8104676e5b5a63fb93f37ef2715896f4e82c6cb36eec89",
+  "surface_signature": "32bc161177c5fbb5dea1b949e2d2cd1c686f3ff85f6090fe0e99c2d768c25e2d",
+  "versions": {
+    "numpy": "2.0.2",
+    "scipy": "1.13.1",
+    "scikit-image": "0.24.0",
+    "numba": "0.60.0",
+    "rasterio": "1.4.3",
+    "pyproj": "3.6.1",
+    "fiona": "1.10.1",
+    "PyYAML": "6.0.1",
+    "matplotlib": "3.9.4",
+    "imageio": "2.37.2",
+    "imageio-ffmpeg": "0.6.0",
+    "python": "3.9.6",
+    "gdal": "3.9.3"
+  },
+  "budget_km": [
+    500,
+    550
+  ],
+  "tolerance_fraction_below": 0.005,
+  "cell_m": 240.0,
+  "scout_margin_m": 10000,
+  "territory_falloff_m": 5000,
+  "remote_threshold_m": 20000,
+  "guide_range_m": 3000,
+  "guide_penalty": 0.6,
+  "ring_separation_m": 2400,
+  "centre_margin_m": 5000,
+  "square_side_cells": 21,
+  "fixed_site_xy_m": [
+    28440,
+    -23760
+  ],
+  "fixed_site_side_m": 190,
+  "fixed_site_cells": [
+    514513,
+    515507
+  ],
+  "native_cost_route_pairs": [
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      2
+    ],
+    [
+      0,
+      3
+    ],
+    [
+      0,
+      4
+    ],
+    [
+      0,
+      5
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      1,
+      3
+    ],
+    [
+      1,
+      4
+    ],
+    [
+      1,
+      5
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      2,
+      4
+    ],
+    [
+      2,
+      5
+    ],
+    [
+      3,
+      4
+    ],
+    [
+      3,
+      5
+    ],
+    [
+      4,
+      5
+    ]
+  ],
+  "example": {
+    "before_km": 32.934095218659806,
+    "after_km": 78.83696961967004,
+    "lost_km": 32.255272708720724,
+    "seed": 10100,
+    "budget_km": 500,
+    "origin": "C",
+    "destination": "A"
+  },
+  "bootstrap_seed": 761027,
+  "bootstrap_draws": 5000,
+  "mandatory": "all terminals connected after removing each individual road",
+  "primary": "fraction of reachable terminal pairs after three common geographic squares",
+  "selection": "minimum mean intact geometric distance among in-band unions; ties by length then route mask"
+}

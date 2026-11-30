@@ -1,0 +1,37 @@
+{
+  "pilot_run": "4601b5c19a1dd3b1b211",
+  "source": "Physarum seed=1000",
+  "source_edge": [
+    17458,
+    18451
+  ],
+  "half_side_m": 95,
+  "grid_cells_touched": 4,
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          15025.0,
+          96145.0
+        ],
+        [
+          15215.0,
+          96145.0
+        ],
+        [
+          15215.0,
+          96335.0
+        ],
+        [
+          15025.0,
+          96335.0
+        ],
+        [
+          15025.0,
+          96145.0
+        ]
+      ]
+    ]
+  }
+}

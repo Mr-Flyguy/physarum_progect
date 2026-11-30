@@ -1,0 +1,368 @@
+{
+  "config_sha256": "43b40330a3f1d0308c8104676e5b5a63fb93f37ef2715896f4e82c6cb36eec89",
+  "steps": 350,
+  "extraction": "skeleton_core",
+  "candidates": {
+    "control": {},
+    "long_sensor": {
+      "sensor_distance_cells": 18
+    },
+    "broad_food": {
+      "food_range_m": 25000,
+      "food_gain": 4
+    },
+    "fast_decay": {
+      "decay_rate": 0.006
+    },
+    "early_consolidation": {
+      "exploration_steps": 240
+    },
+    "more_diffusion": {
+      "diffusion": 0.18
+    },
+    "small_turn": {
+      "sensor_angle_deg": 25,
+      "exploration_noise_rad": 0.4
+    },
+    "local_6000_base": {
+      "spawn_hull_margin_m": 6000
+    },
+    "local_6000_long_sensor": {
+      "sensor_distance_cells": 18,
+      "spawn_hull_margin_m": 6000
+    },
+    "local_6000_short_sensor": {
+      "sensor_distance_cells": 8,
+      "spawn_hull_margin_m": 6000
+    },
+    "local_6000_early": {
+      "exploration_steps": 240,
+      "spawn_hull_margin_m": 6000
+    },
+    "local_6000_wide_food": {
+      "food_range_m": 25000,
+      "food_gain": 4,
+      "spawn_hull_margin_m": 6000
+    },
+    "local_6000_diffusion": {
+      "diffusion": 0.18,
+      "spawn_hull_margin_m": 6000
+    },
+    "local_6000_fading": {
+      "exploration_steps": 240,
+      "decay_rate": 0.006,
+      "spawn_hull_margin_m": 6000
+    },
+    "local_14000_base": {
+      "spawn_hull_margin_m": 14000
+    },
+    "local_14000_long_sensor": {
+      "sensor_distance_cells": 18,
+      "spawn_hull_margin_m": 14000
+    },
+    "local_14000_short_sensor": {
+      "sensor_distance_cells": 8,
+      "spawn_hull_margin_m": 14000
+    },
+    "local_14000_early": {
+      "exploration_steps": 240,
+      "spawn_hull_margin_m": 14000
+    },
+    "local_14000_wide_food": {
+      "food_range_m": 25000,
+      "food_gain": 4,
+      "spawn_hull_margin_m": 14000
+    },
+    "local_14000_diffusion": {
+      "diffusion": 0.18,
+      "spawn_hull_margin_m": 14000
+    },
+    "local_14000_fading": {
+      "exploration_steps": 240,
+      "decay_rate": 0.006,
+      "spawn_hull_margin_m": 14000
+    },
+    "local_26000_base": {
+      "spawn_hull_margin_m": 26000
+    },
+    "local_26000_long_sensor": {
+      "sensor_distance_cells": 18,
+      "spawn_hull_margin_m": 26000
+    },
+    "local_26000_short_sensor": {
+      "sensor_distance_cells": 8,
+      "spawn_hull_margin_m": 26000
+    },
+    "local_26000_early": {
+      "exploration_steps": 240,
+      "spawn_hull_margin_m": 26000
+    },
+    "local_26000_wide_food": {
+      "food_range_m": 25000,
+      "food_gain": 4,
+      "spawn_hull_margin_m": 26000
+    },
+    "local_26000_diffusion": {
+      "diffusion": 0.18,
+      "spawn_hull_margin_m": 26000
+    },
+    "local_26000_fading": {
+      "exploration_steps": 240,
+      "decay_rate": 0.006,
+      "spawn_hull_margin_m": 26000
+    },
+    "local_14000_few_agents": {
+      "agents": 2600,
+      "spawn_hull_margin_m": 14000
+    },
+    "local_14000_many_agents": {
+      "agents": 5800,
+      "spawn_hull_margin_m": 14000
+    },
+    "local_14000_wide_spawn": {
+      "spawn_radius_cells": 16,
+      "spawn_hull_margin_m": 14000
+    },
+    "local_14000_slow_steps": {
+      "step_cells": 1.0,
+      "sensor_distance_cells": 8,
+      "spawn_hull_margin_m": 14000
+    },
+    "local_14000_wide_turn": {
+      "sensor_angle_deg": 55,
+      "exploration_noise_rad": 0.45,
+      "spawn_hull_margin_m": 14000
+    },
+    "local_14000_narrow_trail": {
+      "diffusion": 0.04,
+      "decay_rate": 0.0015,
+      "spawn_hull_margin_m": 14000
+    },
+    "local_14000_short_fan": {
+      "sensor_distance_cells": 8,
+      "sensor_angle_deg": 55,
+      "diffusion": 0.15,
+      "spawn_hull_margin_m": 14000
+    },
+    "local_14000_short_consolidation": {
+      "exploration_steps": 285,
+      "pruning_noise_rad": 0.3,
+      "spawn_hull_margin_m": 14000
+    },
+    "local_20000_few_agents": {
+      "agents": 2600,
+      "spawn_hull_margin_m": 20000
+    },
+    "local_20000_many_agents": {
+      "agents": 5800,
+      "spawn_hull_margin_m": 20000
+    },
+    "local_20000_wide_spawn": {
+      "spawn_radius_cells": 16,
+      "spawn_hull_margin_m": 20000
+    },
+    "local_20000_slow_steps": {
+      "step_cells": 1.0,
+      "sensor_distance_cells": 8,
+      "spawn_hull_margin_m": 20000
+    },
+    "local_20000_wide_turn": {
+      "sensor_angle_deg": 55,
+      "exploration_noise_rad": 0.45,
+      "spawn_hull_margin_m": 20000
+    },
+    "local_20000_narrow_trail": {
+      "diffusion": 0.04,
+      "decay_rate": 0.0015,
+      "spawn_hull_margin_m": 20000
+    },
+    "local_20000_short_fan": {
+      "sensor_distance_cells": 8,
+      "sensor_angle_deg": 55,
+      "diffusion": 0.15,
+      "spawn_hull_margin_m": 20000
+    },
+    "local_20000_short_consolidation": {
+      "exploration_steps": 285,
+      "pruning_noise_rad": 0.3,
+      "spawn_hull_margin_m": 20000
+    },
+    "local_26000_few_agents": {
+      "agents": 2600,
+      "spawn_hull_margin_m": 26000
+    },
+    "local_26000_many_agents": {
+      "agents": 5800,
+      "spawn_hull_margin_m": 26000
+    },
+    "local_26000_wide_spawn": {
+      "spawn_radius_cells": 16,
+      "spawn_hull_margin_m": 26000
+    },
+    "local_26000_slow_steps": {
+      "step_cells": 1.0,
+      "sensor_distance_cells": 8,
+      "spawn_hull_margin_m": 26000
+    },
+    "local_26000_wide_turn": {
+      "sensor_angle_deg": 55,
+      "exploration_noise_rad": 0.45,
+      "spawn_hull_margin_m": 26000
+    },
+    "local_26000_narrow_trail": {
+      "diffusion": 0.04,
+      "decay_rate": 0.0015,
+      "spawn_hull_margin_m": 26000
+    },
+    "local_26000_short_fan": {
+      "sensor_distance_cells": 8,
+      "sensor_angle_deg": 55,
+      "diffusion": 0.15,
+      "spawn_hull_margin_m": 26000
+    },
+    "local_26000_short_consolidation": {
+      "exploration_steps": 285,
+      "pruning_noise_rad": 0.3,
+      "spawn_hull_margin_m": 26000
+    }
+  },
+  "stages": {
+    "screen": {
+      "seeds": [
+        210,
+        211,
+        212,
+        213,
+        214,
+        215
+      ],
+      "trials": 96,
+      "damage_seed_offset": 3101
+    },
+    "selection": {
+      "seeds": [
+        220,
+        221,
+        222,
+        223,
+        224,
+        225,
+        226,
+        227,
+        228,
+        229,
+        230,
+        231,
+        232,
+        233,
+        234,
+        235
+      ],
+      "trials": 256,
+      "damage_seed_offset": 3102
+    },
+    "validation": {
+      "seeds": [
+        1300,
+        1301,
+        1302,
+        1303,
+        1304,
+        1305,
+        1306,
+        1307,
+        1308,
+        1309,
+        1310,
+        1311,
+        1312,
+        1313,
+        1314,
+        1315,
+        1316,
+        1317,
+        1318,
+        1319,
+        1320,
+        1321,
+        1322,
+        1323,
+        1324,
+        1325,
+        1326,
+        1327,
+        1328,
+        1329
+      ],
+      "trials": 512,
+      "damage_seed_offset": 4103
+    }
+  },
+  "tolerance": 0.005,
+  "primary": "all stations connected after three road and three cell failures, separately",
+  "surface": "32bc161177c5fbb5dea1b949e2d2cd1c686f3ff85f6090fe0e99c2d768c25e2d",
+  "environment": {
+    "numpy": "2.0.2",
+    "scipy": "1.13.1",
+    "scikit-image": "0.24.0",
+    "numba": "0.60.0",
+    "rasterio": "1.4.3",
+    "pyproj": "3.6.1",
+    "fiona": "1.10.1",
+    "PyYAML": "6.0.1",
+    "matplotlib": "3.9.4",
+    "imageio": "2.37.2",
+    "imageio-ffmpeg": "0.6.0",
+    "python": "3.9.6",
+    "gdal": "3.9.3"
+  },
+  "screening": "top 7 by worst full connectivity plus 3 shortest within 0.025 of control",
+  "selection": "no longer, no lower intact or damaged full connectivity in either scenario; then intact, worst scenario, length within 0.005",
+  "paired_bootstrap": {
+    "draws": 10000,
+    "seed": 45119
+  },
+  "status": "complete",
+  "shortlist": [
+    "control",
+    "local_26000_short_consolidation",
+    "local_26000_wide_spawn",
+    "local_26000_base",
+    "local_20000_narrow_trail",
+    "local_20000_wide_spawn",
+    "local_26000_early",
+    "local_26000_wide_food",
+    "local_14000_short_sensor",
+    "local_14000_many_agents",
+    "local_14000_diffusion"
+  ],
+  "selected": "local_26000_base",
+  "selected_agents": {
+    "agents": 3800,
+    "spawn_radius_cells": 3,
+    "food_range_m": 10000,
+    "food_gain": 2,
+    "sensor_angle_deg": 35,
+    "sensor_distance_cells": 12,
+    "step_cells": 1.5,
+    "exploration_noise_rad": 0.6,
+    "pruning_noise_rad": 0.15,
+    "exploration_deposit": 40,
+    "pruning_deposit": 10,
+    "diffusion": 0.1,
+    "decay_rate": 0.003,
+    "exploration_steps": 350,
+    "check_every": 50,
+    "stable_comparisons": 3,
+    "jaccard": 0.98,
+    "connector_m": 480,
+    "max_steps": 350,
+    "video_every": 25,
+    "extraction": "skeleton_core",
+    "spawn_hull_margin_m": 26000
+  },
+  "duration_sensitivity": [
+    450,
+    600
+  ]
+}

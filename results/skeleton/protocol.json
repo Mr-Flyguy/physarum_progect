@@ -1,0 +1,95 @@
+{
+  "protocol_version": 2,
+  "trace_steps": [
+    350,
+    600
+  ],
+  "extraction": "skeleton_core",
+  "exploration_steps": 350,
+  "connector_m": 480,
+  "extended_exploration_steps": 600,
+  "networkx_version": "3.2.1",
+  "config_sha256": "43b40330a3f1d0308c8104676e5b5a63fb93f37ef2715896f4e82c6cb36eec89",
+  "surface": "32bc161177c5fbb5dea1b949e2d2cd1c686f3ff85f6090fe0e99c2d768c25e2d",
+  "versions": {
+    "numpy": "2.0.2",
+    "scipy": "1.13.1",
+    "scikit-image": "0.24.0",
+    "numba": "0.60.0",
+    "rasterio": "1.4.3",
+    "pyproj": "3.6.1",
+    "fiona": "1.10.1",
+    "PyYAML": "6.0.1",
+    "matplotlib": "3.9.4",
+    "imageio": "2.37.2",
+    "imageio-ffmpeg": "0.6.0",
+    "python": "3.9.6",
+    "gdal": "3.9.3"
+  },
+  "first_seed": 60,
+  "seeds": 30,
+  "failure_seed": 2711,
+  "trials_per_network": 512,
+  "cuts": [
+    1,
+    2,
+    3
+  ],
+  "decay_rate": 0.003,
+  "cell_m": 240.0,
+  "methods": {
+    "astar": "A*",
+    "mst": "MST",
+    "kmb": "KMB",
+    "skeleton_350": "Physarum · 350 шагов",
+    "skeleton_600": "Physarum · 600 шагов",
+    "growth_600": "Physarum · 600 шагов роста"
+  },
+  "shared_site": {
+    "pilot_seed": 1000,
+    "candidate_edges": 10,
+    "half_side_m": 95,
+    "status": "selected",
+    "source_edge": [
+      514513,
+      515507
+    ],
+    "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            28345.0,
+            -23855.0
+          ],
+          [
+            28535.0,
+            -23855.0
+          ],
+          [
+            28535.0,
+            -23665.0
+          ],
+          [
+            28345.0,
+            -23665.0
+          ],
+          [
+            28345.0,
+            -23855.0
+          ]
+        ]
+      ]
+    },
+    "cells_touched": 2,
+    "pilot_affected_edges": {
+      "astar": 3,
+      "mst": 3,
+      "kmb": 3,
+      "skeleton_350": 3,
+      "skeleton_600": 3,
+      "growth_600": 3
+    },
+    "crs_wkt": "PROJCRS[\"unknown\",BASEGEOGCRS[\"unknown\",DATUM[\"unknown\",ELLIPSOID[\"unknown\",1737400,0,LENGTHUNIT[\"metre\",1,ID[\"EPSG\",9001]]]],PRIMEM[\"Reference meridian\",0,ANGLEUNIT[\"degree\",0.0174532925199433,ID[\"EPSG\",9122]]]],CONVERSION[\"unknown\",METHOD[\"Modified Azimuthal Equidistant\",ID[\"EPSG\",9832]],PARAMETER[\"Latitude of natural origin\",25.75,ANGLEUNIT[\"degree\",0.0174532925199433],ID[\"EPSG\",8801]],PARAMETER[\"Longitude of natural origin\",309.75,ANGLEUNIT[\"degree\",0.0174532925199433],ID[\"EPSG\",8802]],PARAMETER[\"False easting\",0,LENGTHUNIT[\"metre\",1],ID[\"EPSG\",8806]],PARAMETER[\"False northing\",0,LENGTHUNIT[\"metre\",1],ID[\"EPSG\",8807]]],CS[Cartesian,2],AXIS[\"(E)\",east,ORDER[1],LENGTHUNIT[\"metre\",1,ID[\"EPSG\",9001]]],AXIS[\"(N)\",north,ORDER[2],LENGTHUNIT[\"metre\",1,ID[\"EPSG\",9001]]]]"
+  }
+}

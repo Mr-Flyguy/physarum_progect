@@ -1,0 +1,16 @@
+{
+  "astar_dijkstra_max_abs_error": 7.275957614183426e-11,
+  "seed53": {
+    "labels": {
+      "B": 1,
+      "C": 3,
+      "V1": 1,
+      "V2": 1,
+      "A": 3,
+      "M": 1
+    },
+    "unattached": "",
+    "outside_base_component": "C,A",
+    "Q": 0.4666666666666667
+  }
+}

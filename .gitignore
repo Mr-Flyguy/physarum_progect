@@ -1,0 +1,13 @@
+*.[iI][mM][gG]
+/data/raw/NAC_DTM_ARISTARCHU4.TIF
+
+.venv*/
+__pycache__/
+*.py[cod]
+.DS_Store
+/runs/
+/runs_early8/
+/prepared_early8/
+/results_early8/
+/figures_early8/
+path_cache/
