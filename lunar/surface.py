@@ -7,6 +7,7 @@ import math
 from pathlib import Path
 import re
 import sys
+import warnings
 
 import fiona
 import numpy as np
@@ -388,6 +389,15 @@ def prepare(config, slope_limit=None, allow_unreachable=False, reuse=None):
           flush=True)
 
 
+def _same_crs(left, right):
+    """Compare CRS across PROJ versions where spherical AEQD flips between EPSG:9832 and EPSG:1125."""
+    if left.equals(right, ignore_axis_order=True):
+        return True
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", UserWarning)
+        return left.to_dict() == right.to_dict()
+
+
 class Prepared:
     def __init__(self, config, slope_limit=None):
         slope_limit = config.settings["terrain"]["slope_limit_deg"] if slope_limit is None else slope_limit
@@ -396,8 +406,7 @@ class Prepared:
         if not metadata.exists():
             raise ValueError(f"{metadata}: сначала выполните prepare")
         self.metadata = json.loads(metadata.read_text(encoding="utf-8"))
-        if self.metadata["preparation_key"] != config.prep_key(slope_limit):
-            raise ValueError(f"{metadata}: изменились параметры подготовки или исходные терминалы/полигоны")
+        key_matches = self.metadata["preparation_key"] == config.prep_key(slope_limit)
         for name, spec in config.settings["pds"].items():
             label = config.file("raw") / spec["label"]
             source = self.metadata["sources"][name]
@@ -419,7 +428,7 @@ class Prepared:
         self.arrays = {}
         for name in RASTER_NAMES:
             with rasterio.open(path / f"{name}.tif") as ds:
-                if ds.shape != self.shape or ds.transform != self.affine or not CRS.from_user_input(ds.crs).equals(self.crs, ignore_axis_order=True):
+                if ds.shape != self.shape or ds.transform != self.affine or not _same_crs(CRS.from_user_input(ds.crs), self.crs):
                     raise ValueError(f"{ds.name}: сетка отличается от prepared/provenance.json")
                 self.arrays[name] = ds.read(1)
         self.terminals = read_csv(path / "targets_grid.csv")
@@ -427,6 +436,39 @@ class Prepared:
             t.update(row=int(t["row"]), col=int(t["col"]), weight=float(t["weight"]),
                      lon_e_deg=float(t["lon_e_deg"]), lat_n_deg=float(t["lat_n_deg"]),
                      offset_m=float(t["offset_m"]))
+        if not key_matches and not self._matches_prepared_inputs(config, slope_limit):
+            raise ValueError(f"{metadata}: изменились параметры подготовки или исходные терминалы/полигоны")
+
+    def _matches_prepared_inputs(self, config, slope_limit):
+        """Verify physical equivalence when line endings or PROJ versions shift preparation_key."""
+        if self.metadata.get("slope_limit_deg") != slope_limit:
+            return False
+        sources = self.metadata.get("sources", {})
+        for name, spec in config.settings.get("pds", {}).items():
+            src = sources.get(name, {})
+            if (src.get("label", {}).get("url") != spec.get("label_url")
+                    or src.get("image", {}).get("url") != spec.get("image_url")):
+                return False
+        crs, affine, shape, polygon = lunar_window(config.settings["grid"])
+        if list(affine)[:6] != self.metadata["affine"] or list(shape) != self.metadata["shape"]:
+            return False
+        expected = grid_targets(config.file("targets"), config.settings["grid"], crs, affine, shape)
+        if len(expected) != len(self.terminals):
+            return False
+        for a, b in zip(expected, self.terminals):
+            if (a["id"] != b["id"] or a["row"] != b["row"] or a["col"] != b["col"]
+                    or not math.isclose(a["weight"], b["weight"], rel_tol=0, abs_tol=1e-9)
+                    or not math.isclose(float(a["lon_e_deg"]), b["lon_e_deg"], rel_tol=0, abs_tol=1e-9)
+                    or not math.isclose(float(a["lat_n_deg"]), b["lat_n_deg"], rel_tol=0, abs_tol=1e-9)
+                    or abs(a["offset_m"] - b["offset_m"]) >= 1e-3):
+                return False
+        polygons = make_mask(zone_geometries(config.file("zones"), crs, "geology"), shape, affine)
+        outside = ~geometry_mask([polygon], shape, affine, invert=True)
+        blocked, cost, _ = cost_grid(
+            self.arrays["dem_m"], self.arrays["slope_deg"], self.arrays["tri_m"],
+            self.arrays["rock_fraction"], polygons, outside, config.settings["terrain"], slope_limit)
+        return (np.array_equal(blocked, self.arrays["blocked"])
+                and np.allclose(cost, self.arrays["cost"], equal_nan=True, atol=1e-6, rtol=1e-6))
 
     @property
     def bounds(self):

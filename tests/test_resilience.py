@@ -1,3 +1,5 @@
+from copy import deepcopy
+from pathlib import Path
 import unittest
 from types import SimpleNamespace
 
@@ -8,6 +10,7 @@ from lunar.network import (Network, SlimeMoldSimulation, Surface, adjacency_for,
 from lunar.resilience import Observation, RoadGraph, summarize
 from lunar.budget import budget_networks
 from lunar.budget_experiment import geographic_scenarios
+from lunar.surface import Config, Prepared
 
 
 def grid(shape, nodes):
@@ -170,6 +173,16 @@ class OutageTests(unittest.TestCase):
         trail[:, 8] = 0
         gap = extract_network(surface, trail, 0, "trace_routes_reserve")
         self.assertTrue(np.isinf(RoadGraph(surface, gap).distances()).all())
+
+    def test_prepared_loads_archived_grid_and_rejects_modified_terrain(self):
+        cfg = Config(Path("config.yml"))
+        prepared = Prepared(cfg)
+        self.assertEqual(Surface(prepared).signature(),
+                         "32bc161177c5fbb5dea1b949e2d2cd1c686f3ff85f6090fe0e99c2d768c25e2d")
+        bad = deepcopy(cfg)
+        bad.settings["terrain"]["coefficients"] = [1, 1, 1]
+        with self.assertRaises(ValueError):
+            Prepared(bad)
 
 
 if __name__ == "__main__":
