@@ -18,17 +18,24 @@ TERRITORY_FALLOFF_M = 5000
 GUIDE_RANGE_M = 3000
 GUIDE_PENALTY = 0.6
 RING_SEPARATION_M = 2400
+GUIDE_MODE = "static"
 BUDGET_TOLERANCE = 0.005
 
 
-def guided_surface(surface, guide, guide_range_m=GUIDE_RANGE_M, guide_penalty=GUIDE_PENALTY):
+def guided_surface(surface, guide, guide_range_m=GUIDE_RANGE_M, guide_penalty=GUIDE_PENALTY,
+                   exclude_mask=None):
     if guide is None:
         return surface
     occupied = np.zeros(surface.shape, dtype=bool)
     if guide:
         occupied.flat[np.asarray(sorted(guide), dtype=np.int32).ravel()] = True
-    distance = distance_transform_edt(~occupied) * surface.cell if guide else np.inf
-    factor = 1 + guide_penalty * np.minimum(distance / guide_range_m, 1)
+    if exclude_mask is not None:
+        occupied &= ~exclude_mask
+    if occupied.any():
+        distance = distance_transform_edt(~occupied) * surface.cell
+        factor = 1 + guide_penalty * np.minimum(distance / guide_range_m, 1)
+    else:
+        factor = 1.0 + guide_penalty
     return Surface(surface.prepared, blocked=surface.blocked, cost=surface.cost * factor)
 
 
@@ -47,26 +54,91 @@ def lock_transition(graph, u, v):
     graph.data[start + offset] = np.inf
 
 
-def build_ring(surface, guide, order, guide_range_m=GUIDE_RANGE_M, guide_penalty=GUIDE_PENALTY,
-               ring_separation_m=RING_SEPARATION_M):
-    navigation = guided_surface(surface, guide, guide_range_m=guide_range_m, guide_penalty=guide_penalty)
-    graph = navigation.graphs()[0].copy()
-    graph.sort_indices()
+def _surface_csr(surface):
+    """Cached sorted geometric CSR template and endpoint indices for fast leg reweighting."""
+    cached = getattr(surface, "_budget_csr", None)
+    if cached is None:
+        _, geometric = surface.graphs()
+        geom = geometric.copy()
+        geom.sort_indices()
+        row_idx = np.repeat(np.arange(surface.size, dtype=np.int32), np.diff(geom.indptr))
+        cached = (geom.indptr, geom.indices, geom.data, row_idx, surface.allowed.ravel())
+        surface._budget_csr = cached
+    return cached
+
+
+def _guided_weights(surface, guide_mask, guide_range_m, guide_penalty, exclude_mask=None):
+    if guide_mask is None:
+        return surface.cost.ravel().astype(np.float64)
+    active = guide_mask if exclude_mask is None else (guide_mask & ~exclude_mask)
+    if active.any():
+        distance = distance_transform_edt(~active) * surface.cell
+        factor = 1 + guide_penalty * np.minimum(distance / guide_range_m, 1)
+    else:
+        factor = 1.0 + guide_penalty
+    return (surface.cost * factor).ravel().astype(np.float64)
+
+
+def build_ring_legs(surface, guide, order, guide_range_m=GUIDE_RANGE_M, guide_penalty=GUIDE_PENALTY,
+                    ring_separation_m=RING_SEPARATION_M, guide_mode=GUIDE_MODE):
+    if guide_mode not in ("static", "exclusive"):
+        raise ValueError(f"Неизвестный режим ориентира: {guide_mode}")
+    indptr, indices, geom_data, row_idx, allowed = _surface_csr(surface)
+    guide_mask = None
+    if guide is not None:
+        guide_mask = np.zeros(surface.shape, dtype=bool)
+        if guide:
+            guide_mask.flat[np.asarray(sorted(guide), dtype=np.int32).ravel()] = True
     occupied = np.zeros(surface.shape, dtype=bool)
     ring = set()
+    legs = []
+    locked = []
+    static_weights = None
+    static_data = None
+    static_min = None
+    if guide is None or guide_mode == "static":
+        static_weights = _guided_weights(surface, guide_mask, guide_range_m, guide_penalty)
+        static_data = geom_data * (static_weights[row_idx] + static_weights[indices]) / 2
+        static_min = float(static_weights[allowed].min()) if allowed.any() else 1.0
     for i, j in zip(order, order[1:]):
         nearby = (distance_transform_edt(~occupied) * surface.cell <= ring_separation_m
                   if ring else occupied)
-        route, _ = _astar(graph.indptr, graph.indices, graph.data, surface.w, surface.nodes[i],
-                          surface.nodes[j], surface.cell * navigation.min_weight, nearby.ravel())
+        if static_data is not None:
+            data, min_weight = static_data, static_min
+        else:
+            weights = _guided_weights(surface, guide_mask, guide_range_m, guide_penalty,
+                                      exclude_mask=nearby if ring else None)
+            data = geom_data * (weights[row_idx] + weights[indices]) / 2
+            if locked:
+                data[locked] = np.inf
+            min_weight = float(weights[allowed].min()) if allowed.any() else 1.0
+        route, _ = _astar(indptr, indices, data, surface.w, surface.nodes[i],
+                          surface.nodes[j], surface.cell * min_weight, nearby.ravel())
         if not len(route):
             return None
         for u, v in zip(route, route[1:]):
-            lock_transition(graph, u, v)
-            lock_transition(graph, v, u)
-        ring.update(path_edges(route))
+            for a, b in ((u, v), (v, u)):
+                start, end = indptr[a], indptr[a + 1]
+                offset = indices[start:end].searchsorted(b)
+                if start + offset >= end or indices[start + offset] != b:
+                    raise ValueError("Переход отсутствует в графе рельефа")
+                if static_data is not None:
+                    static_data[start + offset] = np.inf
+                else:
+                    locked.append(start + offset)
+        leg_edges = path_edges(route)
+        legs.append(leg_edges)
+        ring.update(leg_edges)
         occupied.flat[route] = True
-    return ring
+    return legs
+
+
+def build_ring(surface, guide, order, guide_range_m=GUIDE_RANGE_M, guide_penalty=GUIDE_PENALTY,
+               ring_separation_m=RING_SEPARATION_M, guide_mode=GUIDE_MODE):
+    legs = build_ring_legs(surface, guide, order, guide_range_m=guide_range_m,
+                           guide_penalty=guide_penalty, ring_separation_m=ring_separation_m,
+                           guide_mode=guide_mode)
+    return set().union(*legs) if legs is not None else None
 
 
 @dataclass
@@ -75,6 +147,7 @@ class BudgetDesign:
     length_km: float
     ring_km: float
     route_mask: int
+    ring_legs: list = None
 
 
 def short_connections(surface, ring, routes):
@@ -105,14 +178,16 @@ def short_connections(surface, ring, routes):
 
 def budget_networks(surface, guide, reference, routes, budgets_km, tolerance=BUDGET_TOLERANCE,
                     guide_range_m=GUIDE_RANGE_M, guide_penalty=GUIDE_PENALTY,
-                    ring_separation_m=RING_SEPARATION_M):
+                    ring_separation_m=RING_SEPARATION_M, guide_mode=GUIDE_MODE):
     """Search all in-band unions of a closed trail, station routes and short connections."""
     if len(routes) > 15:
         raise ValueError("Полный перебор бюджетных сетей поддерживает до шести станций")
-    ring = build_ring(surface, guide, station_tour(reference), guide_range_m=guide_range_m,
-                      guide_penalty=guide_penalty, ring_separation_m=ring_separation_m)
-    if ring is None:
+    legs = build_ring_legs(surface, guide, station_tour(reference), guide_range_m=guide_range_m,
+                           guide_penalty=guide_penalty, ring_separation_m=ring_separation_m,
+                           guide_mode=guide_mode)
+    if legs is None:
         return {b: None for b in budgets_km}
+    ring = set().union(*legs)
     attached = set(surface.nodes)
     ring_km = sum(surface.length(*e) for e in sorted(ring)) / 1000
     overlays = [path_edges(route) for route in routes]
@@ -154,5 +229,5 @@ def budget_networks(surface, guide, reference, routes, budgets_km, tolerance=BUD
         km = sum(surface.length(*e) for e in sorted(built)) / 1000
         if not math.isclose(km, all_lengths[selected], abs_tol=1e-7):
             raise ValueError("Длина объединения дорог не совпала с суммой уникальных переходов")
-        designs[budget] = BudgetDesign(net, km, ring_km, selected)
+        designs[budget] = BudgetDesign(net, km, ring_km, selected, legs)
     return designs

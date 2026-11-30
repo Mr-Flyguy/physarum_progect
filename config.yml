@@ -76,9 +76,12 @@ local_dtm:
   url: https://data.lroc.im-ldi.com/lroc/view_rdr_product/NAC_DTM_ARISTARCHU4
 
 budget:
+  output_subdir: skeleton/budget_v2
   budgets_km: [500, 550]
   tolerance_fraction_below: 0.005
   guide_penalty: 0.6
   guide_range_m: 3000
-  ring_separation_m: 2400
+  ring_separation_m: 6000
+  guide_mode: exclusive
+  sensitivity_separations_m: [2400, 4000, 6000, 8000]
   square_side_cells: 21

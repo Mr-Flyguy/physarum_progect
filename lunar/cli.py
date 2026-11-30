@@ -407,6 +407,10 @@ def cli(argv=None):
         if command == "budget":
             sub.add_argument("--budgets-km", type=float, nargs="+", default=None)
             sub.add_argument("--area-seed", type=int, default=73103)
+            sub.add_argument("--guide-mode", choices=("static", "exclusive"), default=None)
+            sub.add_argument("--ring-separation-m", type=float, default=None)
+            sub.add_argument("--sensitivity", action="store_true",
+                             help="дополнительно рассчитать sensitivity_separation.csv")
         if command == "resilience":
             sub.add_argument("--skeleton-steps", type=int, nargs="+", metavar="STEP",
                              help="проверить скелет на этих шагах и обычный A* без резервирования")
@@ -429,12 +433,19 @@ def cli(argv=None):
             return 0
         experiment = Experiment(config)
         if args.command == "budget":
-            from .budget_experiment import run
+            from .budget_experiment import run, run_sensitivity
             from .budget_figures import plot_budget
             count = args.seeds if args.seeds is not None else config.settings["experiment"]["seed_count"]
-            output = args.output or config.file("results") / "skeleton" / "budget"
-            run(experiment, output, args.budgets_km, args.first_seed, count, args.trials,
-                args.failure_seed, args.area_seed)
+            budget_cfg = config.settings.get("budget") or {}
+            default_subdir = budget_cfg.get("output_subdir", "skeleton/budget")
+            output = args.output or config.file("results") / default_subdir
+            res = run(experiment, output, args.budgets_km, args.first_seed, count, args.trials,
+                      args.failure_seed, args.area_seed, guide_mode=args.guide_mode,
+                      ring_separation_m=args.ring_separation_m)
+            if args.sensitivity:
+                run_sensitivity(experiment, output, args.budgets_km, args.first_seed, count, args.trials,
+                                args.failure_seed, args.area_seed, guide_mode=args.guide_mode,
+                                cached_skeletons=res["skeletons"], base_result=res)
             plot_budget(experiment, output)
             return 0
         if args.command == "resilience":

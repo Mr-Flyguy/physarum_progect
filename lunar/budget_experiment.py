@@ -2,12 +2,13 @@
 
 from collections import defaultdict
 from itertools import combinations
+import math
 
 import numpy as np
 from scipy.spatial import cKDTree
 
-from .budget import (BUDGET_TOLERANCE, GUIDE_PENALTY, GUIDE_RANGE_M, RING_SEPARATION_M,
-                          SCOUT_MARGIN_M, TERRITORY_FALLOFF_M, budget_networks)
+from .budget import (BUDGET_TOLERANCE, GUIDE_MODE, GUIDE_PENALTY, GUIDE_RANGE_M, RING_SEPARATION_M,
+                           SCOUT_MARGIN_M, TERRITORY_FALLOFF_M, budget_networks)
 from .network import (Network, SlimeMoldSimulation, adjacency_for, baseline_edges, edge, evaluate,
                            extract_network, graph_distances, path_edges, reference_paths, save_npz,
                            station_hull_distance)
@@ -19,6 +20,7 @@ STEPS = 350
 COUNTS = (1, 2, 3)
 ZONE_HALF_CELLS = 10
 DEFAULT_BUDGETS_KM = [500, 550]
+DEFAULT_SEPARATIONS_M = [2400, 4000, 6000, 8000]
 CENTRE_MARGIN_M = 5000
 REMOTE_M = 20000
 BOOTSTRAP_SEED = 761027
@@ -27,7 +29,7 @@ BOOTSTRAP_DRAWS = 5000
 FIXED_XY = (28440, -23760)
 
 
-def budget_options(config, budgets=None):
+def budget_options(config, budgets=None, guide_mode=None, ring_separation_m=None):
     raw = dict(config.settings.get("budget") or {})
     side = int(raw.get("square_side_cells", 2 * ZONE_HALF_CELLS + 1))
     if side < 1 or side % 2 == 0:
@@ -37,7 +39,10 @@ def budget_options(config, budgets=None):
         tolerance_fraction_below=float(raw.get("tolerance_fraction_below", BUDGET_TOLERANCE)),
         guide_penalty=float(raw.get("guide_penalty", GUIDE_PENALTY)),
         guide_range_m=float(raw.get("guide_range_m", GUIDE_RANGE_M)),
-        ring_separation_m=float(raw.get("ring_separation_m", RING_SEPARATION_M)),
+        ring_separation_m=float(ring_separation_m if ring_separation_m is not None
+                                else raw.get("ring_separation_m", RING_SEPARATION_M)),
+        guide_mode=str(guide_mode if guide_mode is not None else raw.get("guide_mode", GUIDE_MODE)),
+        sensitivity_separations_m=[float(v) for v in raw.get("sensitivity_separations_m", DEFAULT_SEPARATIONS_M)],
         square_side_cells=side,
         zone_half_cells=(side - 1) // 2,
     )
@@ -48,6 +53,8 @@ def budget_options(config, budgets=None):
         raise ValueError("budget.tolerance_fraction_below должен быть в (0, 1)")
     if opts["guide_penalty"] < 0 or opts["guide_range_m"] <= 0 or opts["ring_separation_m"] < 0:
         raise ValueError("Недопустимые параметры штрафа или разнесения кольца в budget:")
+    if opts["guide_mode"] not in ("static", "exclusive"):
+        raise ValueError(f"Неизвестный режим ориентира: {opts['guide_mode']}")
     return opts
 
 
@@ -137,11 +144,12 @@ def detour_example(surface, net, origin, destination):
     return before, after, closed, dict(before_km=d0, after_km=d1, lost_km=roads.lengths[idx])
 
 
-def run(experiment, output, budgets, first_seed, nseeds, trials, failure_seed, area_seed):
+def run(experiment, output, budgets, first_seed, nseeds, trials, failure_seed, area_seed,
+        guide_mode=None, ring_separation_m=None, cached_skeletons=None, write_outputs=True):
     if min(nseeds, trials) < 1 or min(first_seed, failure_seed, area_seed) < 0:
         raise ValueError("Число испытаний и сетей должно быть положительным, seed — неотрицательным")
     surface, config = experiment.base, experiment.config
-    opts = budget_options(config, budgets)
+    opts = budget_options(config, budgets, guide_mode=guide_mode, ring_separation_m=ring_separation_m)
     budgets = opts["budgets_km"]
     routes, reference = reference_paths(surface, experiment.cache)
     route_options = [routes[key] for key in sorted(routes)]
@@ -197,6 +205,7 @@ def run(experiment, output, budgets, first_seed, nseeds, trials, failure_seed, a
             guide_range_m=opts["guide_range_m"],
             guide_penalty=opts["guide_penalty"],
             ring_separation_m=opts["ring_separation_m"],
+            guide_mode=opts["guide_mode"],
         )
         for budget, design in designs.items():
             feasible.append(dict(method=method, seed=seed, budget_km=budget, feasible=design is not None,
@@ -207,36 +216,49 @@ def run(experiment, output, budgets, first_seed, nseeds, trials, failure_seed, a
 
     for method in ("astar", "mst", "kmb"):
         net = Network(baseline_edges(method, surface, routes, reference), set(surface.nodes))
-        observe(method, "", 0, net)
+        if write_outputs:
+            observe(method, "", 0, net)
         planned(method, "", net.edges)
     planned("terrain", "", None)
     settings = dict(config.settings["agents"], exploration_steps=STEPS)
     settings.pop("spawn_hull_margin_m", None)
     settings.pop("territory_falloff_m", None)
     local = dict(settings, spawn_hull_margin_m=SCOUT_MARGIN_M, territory_falloff_m=TERRITORY_FALLOFF_M)
+    skeletons = {} if cached_skeletons is None else cached_skeletons
     for seed in range(first_seed, first_seed+nseeds):
         for method, growth in (("global_skeleton", settings), ("local_skeleton", local)):
-            model = SlimeMoldSimulation(surface, growth, np.random.default_rng(seed), growth["decay_rate"],
-                                        food_cache=experiment.food_cache)
-            for _ in range(STEPS):
-                model.step()
-            net = extract_network(surface, model.trace, growth["connector_m"], "skeleton_core")
-            total_trace = model.trace.sum(dtype=np.float64)
-            share = model.trace.ravel()[remote].sum(dtype=np.float64)/total_trace if total_trace else 0
-            observe(method, seed, 0, net, trace_remote=share)
-            if seed == first_seed:
-                example[method+"_trace"] = model.trace.copy()
+            if not write_outputs and method == "global_skeleton":
+                continue
+            if (method, seed) in skeletons:
+                net, trace_copy, share = skeletons[(method, seed)]
+            else:
+                model = SlimeMoldSimulation(surface, growth, np.random.default_rng(seed), growth["decay_rate"],
+                                            food_cache=experiment.food_cache)
+                for _ in range(STEPS):
+                    model.step()
+                net = extract_network(surface, model.trace, growth["connector_m"], "skeleton_core")
+                total_trace = model.trace.sum(dtype=np.float64)
+                share = model.trace.ravel()[remote].sum(dtype=np.float64)/total_trace if total_trace else 0
+                trace_copy = model.trace.copy() if seed == first_seed else None
+                skeletons[(method, seed)] = (net, trace_copy, share)
+            if write_outputs:
+                observe(method, seed, 0, net, trace_remote=share)
+                if seed == first_seed and trace_copy is not None:
+                    example[method+"_trace"] = trace_copy
             if method == "local_skeleton":
                 planned("physarum", seed, net.edges)
         print(f"Проверены сети {seed-first_seed+1}/{nseeds}", flush=True)
 
-    output.mkdir(parents=True, exist_ok=True)
     summary = []
     for group, observations in samples.items():
         method, budget, damage, cuts = group
         row = summarize(observations, direct)
         summary.append(dict(method=method, budget_km=budget, damage=damage, cuts=cuts, **row,
                             trials_hit=hit_counts.get(group)))
+    if not write_outputs:
+        return dict(summary=summary, feasible=feasible, measured=measured, skeletons=skeletons,
+                    samples=samples, opts=opts)
+    output.mkdir(parents=True, exist_ok=True)
     write_csv(output/"comparison.csv", summary)
     write_csv(output/"by_network.csv", details)
     write_csv(output/"networks.csv", measured)
@@ -260,7 +282,8 @@ def run(experiment, output, budgets, first_seed, nseeds, trials, failure_seed, a
         budget_km=budgets, tolerance_fraction_below=opts["tolerance_fraction_below"], cell_m=surface.cell,
         scout_margin_m=SCOUT_MARGIN_M, territory_falloff_m=TERRITORY_FALLOFF_M, remote_threshold_m=REMOTE_M,
         guide_range_m=opts["guide_range_m"], guide_penalty=opts["guide_penalty"],
-        ring_separation_m=opts["ring_separation_m"], centre_margin_m=CENTRE_MARGIN_M,
+        ring_separation_m=opts["ring_separation_m"], guide_mode=opts["guide_mode"],
+        centre_margin_m=CENTRE_MARGIN_M,
         square_side_cells=opts["square_side_cells"], square_side_m=opts["square_side_cells"]*surface.cell,
         fixed_site_xy_m=FIXED_XY, fixed_site_side_m=190, fixed_site_cells=fixed.tolist(),
         native_cost_route_pairs=list(sorted(routes)), example=case, bootstrap_seed=BOOTSTRAP_SEED,
@@ -268,3 +291,43 @@ def run(experiment, output, budgets, first_seed, nseeds, trials, failure_seed, a
         mandatory="all terminals connected after removing each individual road",
         primary="fraction of reachable terminal pairs after three common geographic squares",
         selection="minimum mean intact geometric distance among in-band unions; ties by length then route mask"))
+    return dict(summary=summary, feasible=feasible, measured=measured, skeletons=skeletons,
+                samples=samples, opts=opts)
+
+
+def run_sensitivity(experiment, output, budgets, first_seed, nseeds, trials, failure_seed, area_seed,
+                    guide_mode=None, separations_m=None, cached_skeletons=None, base_result=None):
+    opts = budget_options(experiment.config, budgets, guide_mode=guide_mode)
+    separations = list(separations_m if separations_m is not None else opts["sensitivity_separations_m"])
+    skeletons = {} if cached_skeletons is None else cached_skeletons
+    rows = []
+    for sep in separations:
+        if (base_result is not None
+                and math.isclose(sep, base_result["opts"]["ring_separation_m"], abs_tol=1e-9)
+                and opts["guide_mode"] == base_result["opts"]["guide_mode"]):
+            res = base_result
+        else:
+            res = run(experiment, output, opts["budgets_km"], first_seed, nseeds, trials, failure_seed,
+                      area_seed, guide_mode=opts["guide_mode"], ring_separation_m=sep,
+                      cached_skeletons=skeletons, write_outputs=False)
+            skeletons = res["skeletons"]
+        feas_counts = defaultdict(lambda: [0, 0])
+        for rec in res["feasible"]:
+            key = (rec["method"], rec["budget_km"])
+            feas_counts[key][1] += 1
+            feas_counts[key][0] += int(bool(rec["feasible"]))
+        for row in res["summary"]:
+            if row["budget_km"] and row["damage"] == "shared_squares" and row["cuts"] == 3:
+                ok, total = feas_counts[(row["method"], row["budget_km"])]
+                rows.append(dict(
+                    ring_separation_m=sep,
+                    guide_mode=opts["guide_mode"],
+                    method=row["method"],
+                    budget_km=row["budget_km"],
+                    feasible_networks=ok,
+                    expected_networks=total,
+                    **{k: v for k, v in row.items() if k not in ("method", "budget_km", "damage", "cuts")},
+                ))
+    output.mkdir(parents=True, exist_ok=True)
+    write_csv(output / "sensitivity_separation.csv", rows)
+    return rows
