@@ -1,0 +1,489 @@
+{
+  "schema_version": 5,
+  "status": "exploratory_preregistered",
+  "exploratory_origin_disclosure": "paper_v5 is an exploratory study designed after inspecting paper_v3 and paper_v4 results: v4 confirmed PG_v3 outperformed AG in 10/12 D5 cells (<=5 km hull belt) while AG outperformed PG across all 12 D20 cells (<=20 km).",
+  "profiles": {
+    "full": {
+      "network_seeds": [
+        42000,
+        42001,
+        42002,
+        42003,
+        42004,
+        42005,
+        42006,
+        42007,
+        42008,
+        42009,
+        42010,
+        42011,
+        42012,
+        42013,
+        42014,
+        42015,
+        42016,
+        42017,
+        42018,
+        42019,
+        42020,
+        42021,
+        42022,
+        42023,
+        42024,
+        42025,
+        42026,
+        42027,
+        42028,
+        42029,
+        42030,
+        42031,
+        42032,
+        42033,
+        42034,
+        42035,
+        42036,
+        42037,
+        42038,
+        42039,
+        42040,
+        42041,
+        42042,
+        42043,
+        42044,
+        42045,
+        42046,
+        42047,
+        42048,
+        42049
+      ],
+      "s_trials": 4096,
+      "ta_seeds": [
+        20000,
+        20001,
+        20002,
+        20003,
+        20004,
+        20005,
+        20006,
+        20007,
+        20008,
+        20009
+      ],
+      "ta_trials": 1024,
+      "tb_trials": 8192,
+      "bootstrap_draws": 10000
+    },
+    "fast": {
+      "network_seeds": [
+        42000,
+        42001,
+        42002,
+        42003,
+        42004,
+        42005,
+        42006,
+        42007,
+        42008,
+        42009,
+        42010,
+        42011,
+        42012,
+        42013,
+        42014,
+        42015,
+        42016,
+        42017,
+        42018,
+        42019,
+        42020,
+        42021,
+        42022,
+        42023,
+        42024,
+        42025,
+        42026,
+        42027,
+        42028,
+        42029
+      ],
+      "s_trials": 2048,
+      "ta_seeds": [
+        20000,
+        20001,
+        20002,
+        20003,
+        20004,
+        20005,
+        20006,
+        20007,
+        20008,
+        20009
+      ],
+      "ta_trials": 1024,
+      "tb_trials": 4096,
+      "bootstrap_draws": 10000
+    }
+  },
+  "part_s": {
+    "arms": {
+      "PG_sel": "pg_s350_m10k_f10k_n0.3_p0.6_r3000",
+      "PG_v3": "pg_s500_m20k_f30k_n0.3_p0.6_r3000",
+      "PG_default": "pg_default"
+    },
+    "controls": [
+      "AG",
+      "AD",
+      "MG",
+      "TO"
+    ],
+    "ad_fixed": {
+      "variant_id": "AD",
+      "f_div": 2.0,
+      "r_div": 1000
+    },
+    "plus_from_part_t": [
+      "TR_sel",
+      "TR_bal"
+    ],
+    "budgets_km": [
+      500,
+      550
+    ],
+    "s1_near_station": {
+      "lambdas_m": [
+        1000,
+        2500,
+        5000
+      ],
+      "pool_max_dist_formula": "d_st <= 6 * lambda and station squares protected per square_side",
+      "weight_formula": "exp(-d_st / lambda)",
+      "square_sides": [
+        7,
+        21
+      ],
+      "k": [
+        3,
+        10
+      ],
+      "area_seeds": {
+        "1000": 51001,
+        "2500": 51002,
+        "5000": 51003
+      },
+      "cells_per_arm": 24
+    },
+    "s2_clustered": {
+      "parent_pool": "D20 with U/T/R weights",
+      "children_per_parent": 2,
+      "offset_distribution": "N(0, sigma=3000.0 m) per axis, clipped to map",
+      "events": [
+        1,
+        3
+      ],
+      "k_values": [
+        3,
+        9
+      ],
+      "square_sides": [
+        7,
+        21
+      ],
+      "area_seeds": {
+        "U": 52001,
+        "T": 52002,
+        "R": 52003
+      },
+      "cells_per_arm": 24
+    },
+    "s3_elongated": {
+      "midpoint_pool": "D20 with U/T/R weights",
+      "segment_length_m": 10000.0,
+      "orientation": "Uniform(0, pi)",
+      "squares_per_event": 6,
+      "square_side_cells": 7,
+      "events": [
+        1,
+        3
+      ],
+      "k_values": [
+        6,
+        18
+      ],
+      "area_seeds": {
+        "U": 53001,
+        "T": 53002,
+        "R": 53003
+      },
+      "cells_per_arm": 12
+    },
+    "families": {
+      "confirmatory_arms": [
+        "PG_v3",
+        "PG_sel",
+        "TR_sel"
+      ],
+      "scenarios": [
+        "S1",
+        "S2",
+        "S3"
+      ],
+      "control": "AG",
+      "adjustment": "holm_within_family",
+      "verdict_rule": {
+        "advantage_arm": ">= 2/3 cells Holm p<0.05 positive and 0 negative",
+        "advantage_ag": ">= 2/3 cells Holm p<0.05 negative and 0 positive",
+        "mixed": "otherwise"
+      }
+    },
+    "descriptive_arms": [
+      "PG_default",
+      "TR_bal"
+    ],
+    "descriptive_controls": [
+      "AD",
+      "MG",
+      "TO"
+    ],
+    "secondary_metrics": [
+      "all_connected_share",
+      "mean_detour_km"
+    ]
+  },
+  "part_t": {
+    "coarse_grid": {
+      "stride_cells": 12,
+      "spacing_m": 2880.0,
+      "connectivity": 8,
+      "connected_nodes": 5155,
+      "edges": 18713,
+      "max_nodes_limit": 15000,
+      "edge_length_formula": "segment_length_m * mean(surface.cost along segment), impassable excluded"
+    },
+    "dynamics": {
+      "I0_values": [
+        1.0,
+        2.0
+      ],
+      "sink_allocation": "I0/5 across the other 5 stations",
+      "mu_values": [
+        1.0,
+        1.5,
+        2.0
+      ],
+      "d_th_values": [
+        0.1,
+        0.3
+      ],
+      "dt": 0.05,
+      "max_steps": 3000,
+      "early_stop_tol": 1e-05,
+      "initial_D": "1 + 0.01 * N(0, 1)(seed), clipped >= 1e-4",
+      "fallback": {
+        "variant_id": "tr_mu1.5_i1_d0.1",
+        "mu": 1.5,
+        "I0": 1.0,
+        "d_th": 0.1
+      }
+    },
+    "road_construction": {
+      "tour": "station_tour(reference)",
+      "guide_mode": "exclusive",
+      "ring_separation_m": 6000,
+      "ring_guide_penalty": 0.6,
+      "ring_guide_range_m": 3000,
+      "tolerance_fraction_below": 0.005,
+      "budgets_km": [
+        500,
+        550
+      ],
+      "selection_criterion": "minimum mean intact geometric shortest distance across all 15 terminal pairs",
+      "mandatory_resilience": "all 6 terminals linked and zero critical bridges (two-edge connected)",
+      "pool_mode": "own_guided",
+      "p_pool": 0.6,
+      "r_pool": 3000
+    },
+    "variants_count": 12,
+    "variants": [
+      {
+        "variant_id": "tr_mu1_i1_d0.1",
+        "mu": 1.0,
+        "I0": 1.0,
+        "d_th": 0.1
+      },
+      {
+        "variant_id": "tr_mu1_i1_d0.3",
+        "mu": 1.0,
+        "I0": 1.0,
+        "d_th": 0.3
+      },
+      {
+        "variant_id": "tr_mu1_i2_d0.1",
+        "mu": 1.0,
+        "I0": 2.0,
+        "d_th": 0.1
+      },
+      {
+        "variant_id": "tr_mu1_i2_d0.3",
+        "mu": 1.0,
+        "I0": 2.0,
+        "d_th": 0.3
+      },
+      {
+        "variant_id": "tr_mu1.5_i1_d0.1",
+        "mu": 1.5,
+        "I0": 1.0,
+        "d_th": 0.1
+      },
+      {
+        "variant_id": "tr_mu1.5_i1_d0.3",
+        "mu": 1.5,
+        "I0": 1.0,
+        "d_th": 0.3
+      },
+      {
+        "variant_id": "tr_mu1.5_i2_d0.1",
+        "mu": 1.5,
+        "I0": 2.0,
+        "d_th": 0.1
+      },
+      {
+        "variant_id": "tr_mu1.5_i2_d0.3",
+        "mu": 1.5,
+        "I0": 2.0,
+        "d_th": 0.3
+      },
+      {
+        "variant_id": "tr_mu2_i1_d0.1",
+        "mu": 2.0,
+        "I0": 1.0,
+        "d_th": 0.1
+      },
+      {
+        "variant_id": "tr_mu2_i1_d0.3",
+        "mu": 2.0,
+        "I0": 1.0,
+        "d_th": 0.3
+      },
+      {
+        "variant_id": "tr_mu2_i2_d0.1",
+        "mu": 2.0,
+        "I0": 2.0,
+        "d_th": 0.1
+      },
+      {
+        "variant_id": "tr_mu2_i2_d0.3",
+        "mu": 2.0,
+        "I0": 2.0,
+        "d_th": 0.3
+      }
+    ],
+    "stage_ta": {
+      "seeds": [
+        20000,
+        20001,
+        20002,
+        20003,
+        20004,
+        20005,
+        20006,
+        20007,
+        20008,
+        20009
+      ],
+      "trials": 1024,
+      "d5_area_seeds": {
+        "U": 98111,
+        "T": 98112,
+        "R": 98113
+      },
+      "d20_area_seeds": {
+        "U": 98101,
+        "T": 98102,
+        "R": 98103
+      },
+      "admissibility": {
+        "own_pool_all_feasible": true,
+        "max_intact_trip_ratio_vs_ag": 1.1,
+        "max_d20_out_of_reach_pct": 1.0
+      },
+      "tie_band_pp": 0.2
+    },
+    "stage_tb": {
+      "d5_area_seeds": {
+        "U": 42127,
+        "T": 42128,
+        "R": 42129
+      },
+      "d20_area_seeds": {
+        "U": 42117,
+        "T": 42118,
+        "R": 42119
+      },
+      "k_eq": {
+        "3": 8,
+        "10": 26
+      },
+      "d20_k_values": [
+        3,
+        8,
+        10,
+        26
+      ],
+      "families": {
+        "T1": "TR_sel - AG on D20 (k=3,10; 12 cells, Holm)",
+        "T2a": "TR_bal - AG non-inferior on D20 (L90 > -2.0 pp; 12 cells)",
+        "T2b": "TR_bal - AG gain on D5 (k=3,10; 12 cells, Holm)",
+        "T3": "TR_sel - AG on D5 (k=3,10; 12 cells, Holm)"
+      }
+    }
+  },
+  "bootstrap": {
+    "method": "two_stage_paired_seeds_x_trials",
+    "seed": 950123,
+    "draws_full": 10000,
+    "draws_smoke": 200
+  },
+  "smoke": {
+    "variants": [
+      "tr_mu1_i1_d0.1",
+      "tr_mu1.5_i1_d0.3"
+    ],
+    "ta_seeds": [
+      20000,
+      20001
+    ],
+    "s_tb_seeds": [
+      20010,
+      20011
+    ],
+    "trials": 64,
+    "bootstrap_draws": 200,
+    "area_seeds": {
+      "S1": {
+        "1000": 88501,
+        "2500": 88502,
+        "5000": 88503
+      },
+      "S2": {
+        "U": 88511,
+        "T": 88512,
+        "R": 88513
+      },
+      "S3": {
+        "U": 88521,
+        "T": 88522,
+        "R": 88523
+      },
+      "TB_D5": {
+        "U": 88531,
+        "T": 88532,
+        "R": 88533
+      },
+      "TB_D20": {
+        "U": 88541,
+        "T": 88542,
+        "R": 88543
+      }
+    }
+  }
+}

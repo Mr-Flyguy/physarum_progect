@@ -25,3 +25,7 @@ path_cache/
 /results/v4/errors/
 /results/v4/run_v4.log
 /results/v4_smoke/
+/results/v5/cache/
+/results/v5/errors/
+/results/v5/run_v5.log
+/results/v5_smoke/
