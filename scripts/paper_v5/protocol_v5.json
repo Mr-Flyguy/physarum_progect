@@ -1,7 +1,24 @@
 {
-  "schema_version": 5,
+  "schema_version": "5.1",
+  "protocol_version": "5.1",
   "status": "exploratory_preregistered",
   "exploratory_origin_disclosure": "paper_v5 is an exploratory study designed after inspecting paper_v3 and paper_v4 results: v4 confirmed PG_v3 outperformed AG in 10/12 D5 cells (<=5 km hull belt) while AG outperformed PG across all 12 D20 cells (<=20 km).",
+  "part_t_revision_v5_1": {
+    "version": "5.1",
+    "previous_tag": "v5-prereg",
+    "tag": "v5.1-prereg",
+    "modified_before_full_run": true,
+    "existing_v5_results": false,
+    "reason": "Pre-run diagnostic on seed 20000 (coarse stride=12) showed I0 in {1, 2} with last-step D > d_th (0.1, 0.3) produced near-tree (47-62 edges at D_th=0.1) or near-empty (3-10 edges at D_th=0.3) Tero subgraphs because f(Q) did not saturate and D fluctuated under random terminal switching.",
+    "changes": [
+      "Average conductance D_bar over the last third of steps (steps 2001-3000).",
+      "Replace fixed absolute threshold D_th with relative threshold D_bar >= alpha * max(D_bar), alpha in {0.05, 0.15}.",
+      "Increase flow magnitude grid from I0 in {1, 2} to I0 in {2, 5} (with mu in {1.0, 1.5, 2.0}).",
+      "Require active Tero coarse subgraph to link all 6 stations into a single connected component across all TA seeds.",
+      "Update fallback Tero variant to mu=1.5, I0=5, alpha=0.05 (tr_mu1.5_i5_a0.05).",
+      "Add guiding length (km), active edges, independent cycles (E - V + C), and station-connected seed share telemetry."
+    ]
+  },
   "profiles": {
     "full": {
       "network_seeds": [
@@ -261,8 +278,8 @@
     },
     "dynamics": {
       "I0_values": [
-        1.0,
-        2.0
+        2.0,
+        5.0
       ],
       "sink_allocation": "I0/5 across the other 5 stations",
       "mu_values": [
@@ -270,19 +287,21 @@
         1.5,
         2.0
       ],
-      "d_th_values": [
-        0.1,
-        0.3
+      "alpha_values": [
+        0.05,
+        0.15
       ],
+      "averaging_window": "steps 2001-3000 (last third of steps)",
+      "threshold_rule": "D_bar >= alpha * max(D_bar)",
       "dt": 0.05,
       "max_steps": 3000,
       "early_stop_tol": 1e-05,
       "initial_D": "1 + 0.01 * N(0, 1)(seed), clipped >= 1e-4",
       "fallback": {
-        "variant_id": "tr_mu1.5_i1_d0.1",
+        "variant_id": "tr_mu1.5_i5_a0.05",
         "mu": 1.5,
-        "I0": 1.0,
-        "d_th": 0.1
+        "I0": 5.0,
+        "alpha": 0.05
       }
     },
     "road_construction": {
@@ -305,76 +324,76 @@
     "variants_count": 12,
     "variants": [
       {
-        "variant_id": "tr_mu1_i1_d0.1",
-        "mu": 1.0,
-        "I0": 1.0,
-        "d_th": 0.1
-      },
-      {
-        "variant_id": "tr_mu1_i1_d0.3",
-        "mu": 1.0,
-        "I0": 1.0,
-        "d_th": 0.3
-      },
-      {
-        "variant_id": "tr_mu1_i2_d0.1",
+        "variant_id": "tr_mu1_i2_a0.05",
         "mu": 1.0,
         "I0": 2.0,
-        "d_th": 0.1
+        "alpha": 0.05
       },
       {
-        "variant_id": "tr_mu1_i2_d0.3",
+        "variant_id": "tr_mu1_i2_a0.15",
         "mu": 1.0,
         "I0": 2.0,
-        "d_th": 0.3
+        "alpha": 0.15
       },
       {
-        "variant_id": "tr_mu1.5_i1_d0.1",
-        "mu": 1.5,
-        "I0": 1.0,
-        "d_th": 0.1
+        "variant_id": "tr_mu1_i5_a0.05",
+        "mu": 1.0,
+        "I0": 5.0,
+        "alpha": 0.05
       },
       {
-        "variant_id": "tr_mu1.5_i1_d0.3",
-        "mu": 1.5,
-        "I0": 1.0,
-        "d_th": 0.3
+        "variant_id": "tr_mu1_i5_a0.15",
+        "mu": 1.0,
+        "I0": 5.0,
+        "alpha": 0.15
       },
       {
-        "variant_id": "tr_mu1.5_i2_d0.1",
-        "mu": 1.5,
-        "I0": 2.0,
-        "d_th": 0.1
-      },
-      {
-        "variant_id": "tr_mu1.5_i2_d0.3",
+        "variant_id": "tr_mu1.5_i2_a0.05",
         "mu": 1.5,
         "I0": 2.0,
-        "d_th": 0.3
+        "alpha": 0.05
       },
       {
-        "variant_id": "tr_mu2_i1_d0.1",
-        "mu": 2.0,
-        "I0": 1.0,
-        "d_th": 0.1
+        "variant_id": "tr_mu1.5_i2_a0.15",
+        "mu": 1.5,
+        "I0": 2.0,
+        "alpha": 0.15
       },
       {
-        "variant_id": "tr_mu2_i1_d0.3",
-        "mu": 2.0,
-        "I0": 1.0,
-        "d_th": 0.3
+        "variant_id": "tr_mu1.5_i5_a0.05",
+        "mu": 1.5,
+        "I0": 5.0,
+        "alpha": 0.05
       },
       {
-        "variant_id": "tr_mu2_i2_d0.1",
+        "variant_id": "tr_mu1.5_i5_a0.15",
+        "mu": 1.5,
+        "I0": 5.0,
+        "alpha": 0.15
+      },
+      {
+        "variant_id": "tr_mu2_i2_a0.05",
         "mu": 2.0,
         "I0": 2.0,
-        "d_th": 0.1
+        "alpha": 0.05
       },
       {
-        "variant_id": "tr_mu2_i2_d0.3",
+        "variant_id": "tr_mu2_i2_a0.15",
         "mu": 2.0,
         "I0": 2.0,
-        "d_th": 0.3
+        "alpha": 0.15
+      },
+      {
+        "variant_id": "tr_mu2_i5_a0.05",
+        "mu": 2.0,
+        "I0": 5.0,
+        "alpha": 0.05
+      },
+      {
+        "variant_id": "tr_mu2_i5_a0.15",
+        "mu": 2.0,
+        "I0": 5.0,
+        "alpha": 0.15
       }
     ],
     "stage_ta": {
@@ -402,6 +421,7 @@
         "R": 98103
       },
       "admissibility": {
+        "tero_stations_all_connected_all_seeds": true,
         "own_pool_all_feasible": true,
         "max_intact_trip_ratio_vs_ag": 1.1,
         "max_d20_out_of_reach_pct": 1.0
@@ -445,8 +465,8 @@
   },
   "smoke": {
     "variants": [
-      "tr_mu1_i1_d0.1",
-      "tr_mu1.5_i1_d0.3"
+      "tr_mu1_i2_a0.05",
+      "tr_mu1_i5_a0.15"
     ],
     "ta_seeds": [
       20000,

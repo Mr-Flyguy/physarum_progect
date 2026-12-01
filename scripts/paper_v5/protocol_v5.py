@@ -42,7 +42,8 @@ from scripts.paper_v4.protocol_v4 import (
     sha256_lf_bytes,
 )
 
-V5_TAG = "v5-prereg"
+V5_TAG = "v5.1-prereg"
+PROTOCOL_VERSION_V5 = "5.1"
 PROTOCOL_REL_PATH = "scripts/paper_v5/protocol_v5.json"
 
 PG_SEL_VARIANT_ID = "pg_s350_m10k_f10k_n0.3_p0.6_r3000"
@@ -79,15 +80,15 @@ SMOKE_S3_AREA_SEEDS = {"U": 88521, "T": 88522, "R": 88523}
 SMOKE_TB_D5_AREA_SEEDS = {"U": 88531, "T": 88532, "R": 88533}
 SMOKE_TB_D20_AREA_SEEDS = {"U": 88541, "T": 88542, "R": 88543}
 
-# Tero (Part T) physics & variant grid
+# Tero (Part T) physics & variant grid (v5.1 pre-run update before full run)
 TERO_STRIDE_CELLS = 12  # Connected coarse grid gives 5,155 nodes (<= 15,000), spacing 2,880 m (< r_pool 3000 m)
 TERO_DT = 0.05
 TERO_STEPS = 3000
 TERO_CONVERGE_TOL = 1e-5
 TERO_MU_VALUES = [1.0, 1.5, 2.0]
-TERO_I0_VALUES = [1.0, 2.0]
-TERO_DTH_VALUES = [0.1, 0.3]
-TERO_FALLBACK = {"variant_id": "tr_mu1.5_i1_d0.1", "mu": 1.5, "I0": 1.0, "d_th": 0.1}
+TERO_I0_VALUES = [2.0, 5.0]
+TERO_ALPHA_VALUES = [0.05, 0.15]
+TERO_FALLBACK = {"variant_id": "tr_mu1.5_i5_a0.05", "mu": 1.5, "I0": 5.0, "alpha": 0.05}
 
 V5_BOOTSTRAP_SEED = 950123
 
@@ -112,24 +113,24 @@ PROFILES_V5 = {
 
 
 def build_tero_grid(smoke: bool = False) -> list[dict]:
-    """Build 12 Tero variants (3 mu x 2 I0 x 2 D_th) or 2 smoke variants."""
+    """Build 12 Tero variants (3 mu x 2 I0 x 2 alpha) or 2 smoke variants."""
     variants = []
-    for mu, i0, dth in itertools.product(TERO_MU_VALUES, TERO_I0_VALUES, TERO_DTH_VALUES):
+    for mu, i0, alpha in itertools.product(TERO_MU_VALUES, TERO_I0_VALUES, TERO_ALPHA_VALUES):
         i0_str = f"{i0:g}"
-        vid = f"tr_mu{mu:g}_i{i0_str}_d{dth:g}"
+        vid = f"tr_mu{mu:g}_i{i0_str}_a{alpha:g}"
         variants.append({
             "variant_id": vid,
             "mu": float(mu),
             "I0": float(i0),
-            "d_th": float(dth),
+            "alpha": float(alpha),
         })
     assert len(variants) == 12
     if not smoke:
         return variants
-    # Two distinct admissible-candidate settings in smoke: (mu=1.0, I0=1, dth=0.1) & (mu=1.5, I0=1, dth=0.3)
+    # Two distinct admissible-candidate settings in smoke exercising both I0 and both alpha values
     return [
         v for v in variants
-        if v["variant_id"] in ("tr_mu1_i1_d0.1", "tr_mu1.5_i1_d0.3")
+        if v["variant_id"] in ("tr_mu1_i2_a0.05", "tr_mu1_i5_a0.15")
     ]
 
 
@@ -175,13 +176,34 @@ def build_protocol_v5_dict(surface=None) -> dict:
     density = compute_domain_density_params(surface)
     tero_graph = build_tero_coarse_graph(surface, stride=TERO_STRIDE_CELLS)
     return {
-        "schema_version": 5,
+        "schema_version": PROTOCOL_VERSION_V5,
+        "protocol_version": PROTOCOL_VERSION_V5,
         "status": "exploratory_preregistered",
         "exploratory_origin_disclosure": (
             "paper_v5 is an exploratory study designed after inspecting paper_v3 and paper_v4 results: "
             "v4 confirmed PG_v3 outperformed AG in 10/12 D5 cells (<=5 km hull belt) while AG outperformed PG "
             "across all 12 D20 cells (<=20 km)."
         ),
+        "part_t_revision_v5_1": {
+            "version": PROTOCOL_VERSION_V5,
+            "previous_tag": "v5-prereg",
+            "tag": V5_TAG,
+            "modified_before_full_run": True,
+            "existing_v5_results": False,
+            "reason": (
+                "Pre-run diagnostic on seed 20000 (coarse stride=12) showed I0 in {1, 2} with last-step D > d_th "
+                "(0.1, 0.3) produced near-tree (47-62 edges at D_th=0.1) or near-empty (3-10 edges at D_th=0.3) "
+                "Tero subgraphs because f(Q) did not saturate and D fluctuated under random terminal switching."
+            ),
+            "changes": [
+                "Average conductance D_bar over the last third of steps (steps 2001-3000).",
+                "Replace fixed absolute threshold D_th with relative threshold D_bar >= alpha * max(D_bar), alpha in {0.05, 0.15}.",
+                "Increase flow magnitude grid from I0 in {1, 2} to I0 in {2, 5} (with mu in {1.0, 1.5, 2.0}).",
+                "Require active Tero coarse subgraph to link all 6 stations into a single connected component across all TA seeds.",
+                "Update fallback Tero variant to mu=1.5, I0=5, alpha=0.05 (tr_mu1.5_i5_a0.05).",
+                "Add guiding length (km), active edges, independent cycles (E - V + C), and station-connected seed share telemetry.",
+            ],
+        },
         "profiles": PROFILES_V5,
         "part_s": {
             "arms": PG_ARMS_V5,
@@ -248,7 +270,9 @@ def build_protocol_v5_dict(surface=None) -> dict:
                 "I0_values": TERO_I0_VALUES,
                 "sink_allocation": "I0/5 across the other 5 stations",
                 "mu_values": TERO_MU_VALUES,
-                "d_th_values": TERO_DTH_VALUES,
+                "alpha_values": TERO_ALPHA_VALUES,
+                "averaging_window": "steps 2001-3000 (last third of steps)",
+                "threshold_rule": "D_bar >= alpha * max(D_bar)",
                 "dt": TERO_DT,
                 "max_steps": TERO_STEPS,
                 "early_stop_tol": TERO_CONVERGE_TOL,
@@ -264,6 +288,7 @@ def build_protocol_v5_dict(surface=None) -> dict:
                 "d5_area_seeds": STAGE_A_D5_AREA_SEEDS,
                 "d20_area_seeds": STAGE_A_D20_AREA_SEEDS,
                 "admissibility": {
+                    "tero_stations_all_connected_all_seeds": True,
                     "own_pool_all_feasible": True,
                     "max_intact_trip_ratio_vs_ag": TRIP_LIMIT_RATIO,
                     "max_d20_out_of_reach_pct": OUT_OF_REACH_MAX_PCT,
@@ -320,7 +345,7 @@ def write_protocol_v5_json(repo_root: Path = Path(".")) -> Path:
 
 
 def verify_v5_protocol_lock(repo_root: Path, smoke: bool = False) -> dict:
-    """Load protocol_v5.json; in non-smoke mode enforce CRLF->LF SHA-256 == HEAD and git tag v5-prereg."""
+    """Load protocol_v5.json; in non-smoke mode enforce CRLF->LF SHA-256 == HEAD and git tag V5_TAG."""
     verify_v5_seed_disjointness(smoke=smoke)
     proto_path = repo_root / PROTOCOL_REL_PATH
     if not proto_path.is_file():

@@ -31,7 +31,9 @@ from scripts.paper_v5.protocol_v5 import (
     verify_v5_protocol_lock,
     verify_v5_seed_disjointness,
 )
+from scripts.paper_v5.run_v5 import _aggregate_ta
 from scripts.paper_v5.tero import (
+    analyze_tero_guide_subgraph,
     build_tero_coarse_graph,
     build_tero_solver_cache,
     extract_tero_guide_edges,
@@ -84,28 +86,63 @@ class PaperV5Tests(unittest.TestCase):
             "L": L,
             "fine_segments": [[(0, 1)], [(1, 3)], [(0, 2)], [(2, 3)], [(1, 2)]],
         })
-        D, steps_run, conv, Q = run_tero_dynamics(graph, mu=1.5, I0=1.0, seed=42, steps=1500, dt=0.05, tol=1e-5)
+        D_bar, steps_run, conv, Q = run_tero_dynamics(graph, mu=1.5, I0=2.0, seed=42, steps=1500, dt=0.05, tol=1e-5)
         self.assertTrue(conv, f"Tero small graph should converge cleanly (steps={steps_run})")
-        # Conservation of Kirchhoff flow: internal intermediate nodes 1 & 2 have net flux ~ 0, |Q| at terminal is 1.0
+        # Conservation of Kirchhoff flow: internal intermediate nodes 1 & 2 have net flux ~ 0, |Q| at terminal is I0=2.0
         div = np.zeros(4, dtype=np.float64)
         for idx, (a, b) in enumerate(zip(u.tolist(), v.tolist())):
             div[a] += Q[idx]
             div[b] -= Q[idx]
-        self.assertAlmostEqual(abs(div[0]), 1.0, places=9)
-        self.assertAlmostEqual(abs(div[3]), 1.0, places=9)
+        self.assertAlmostEqual(abs(div[0]), 2.0, places=9)
+        self.assertAlmostEqual(abs(div[3]), 2.0, places=9)
         self.assertAlmostEqual(div[1], 0.0, places=9)
         self.assertAlmostEqual(div[2], 0.0, places=9)
-        # Shorter branch (0-1-3) retains high D (~0.5), longer branch (0-2-3) decays near 0
-        self.assertGreater(D[0], 0.4)
-        self.assertGreater(D[1], 0.4)
-        self.assertLess(D[2], 5e-4)
-        self.assertLess(D[3], 5e-4)
+        # Shorter branch (0-1-3) saturates high D_bar (~0.8), longer branch (0-2-3) decays near 0
+        self.assertGreater(D_bar[0], 0.7)
+        self.assertGreater(D_bar[1], 0.7)
+        self.assertLess(D_bar[2], 5e-4)
+        self.assertLess(D_bar[3], 5e-4)
+
+        # Verify relative alpha * max(D_bar) subgraph metrics: Betti-1 cycles (E-V+C), guide length, station connectivity
+        sq_graph = build_tero_solver_cache({
+            "stride": 1,
+            "n_nodes": 4,
+            "n_edges": 5,
+            "node_rc": np.array([[0, 0], [0, 1], [1, 1], [1, 0]], dtype=np.int32),
+            "station_nodes": np.array([0, 2], dtype=np.int32),
+            "u": np.array([0, 1, 2, 3, 0], dtype=np.int32),
+            "v": np.array([1, 2, 3, 0, 2], dtype=np.int32),
+            "L": np.array([1.0, 1.0, 1.0, 1.0, 1.4], dtype=np.float64),
+            "geom_L_km": np.array([1.0, 1.0, 1.0, 1.0, 1.4], dtype=np.float64),
+            "fine_segments": [[(0, 1)], [(1, 2)], [(2, 3)], [(3, 0)], [(0, 2)]],
+        })
+        m_cyc = analyze_tero_guide_subgraph(sq_graph, np.array([0.8, 0.8, 0.1, 0.1, 0.7]), alpha=0.15)
+        self.assertEqual(m_cyc["active_edges"], 3)
+        self.assertEqual(m_cyc["cycles"], 1)
+        self.assertAlmostEqual(m_cyc["guide_length_km"], 3.4, places=10)
+        self.assertTrue(m_cyc["stations_connected"])
+
+        m_dis = analyze_tero_guide_subgraph(sq_graph, np.array([0.8, 0.05, 0.05, 0.05, 0.05]), alpha=0.15)
+        self.assertEqual(m_dis["active_edges"], 1)
+        self.assertEqual(m_dis["cycles"], 0)
+        self.assertFalse(m_dis["stations_connected"])
+
+        # Verify last-third averaging D_bar sits strictly between steps=20 and steps=30 monotonic trajectory
+        d_20, _, _, _ = run_tero_dynamics(graph, mu=1.5, I0=2.0, seed=42, steps=20, dt=0.05, tol=1e-12)
+        d_30_bar, s30, c30, _ = run_tero_dynamics(graph, mu=1.5, I0=2.0, seed=42, steps=30, dt=0.05, tol=1e-12)
+        self.assertEqual(s30, 30)
+        self.assertFalse(c30)
+        # Longer decay branch 2 decays monotonically downward from ~1.0 across steps 20..30
+        self.assertLess(d_30_bar[2], d_20[2])
+        self.assertGreater(d_30_bar[2], 0.05)
 
     def test_tero_rasterized_edges_match_surface_format(self):
         surf = _make_toy_surface((30, 30), cell=500.0)
         graph = build_tero_coarse_graph(surf, stride=5, max_nodes=200)
-        D, _, _, _ = run_tero_dynamics(graph, mu=1.0, I0=1.0, seed=20000, steps=50, dt=0.05, tol=1e-6)
-        ge = extract_tero_guide_edges(graph, D, d_th=0.01)
+        D_bar, steps_run, conv, _ = run_tero_dynamics(graph, mu=1.0, I0=2.0, seed=20000, steps=60, dt=0.05, tol=1e-9)
+        self.assertEqual(steps_run, 60)
+        self.assertFalse(conv)
+        ge = extract_tero_guide_edges(graph, D_bar, alpha=0.05)
         self.assertTrue(len(ge) > 0)
         for a, b in ge:
             self.assertLess(a, b)
@@ -138,12 +175,56 @@ class PaperV5Tests(unittest.TestCase):
 
     def test_selection_fallback_geometry_and_csv_assert(self):
         rows_none = [
-            {"arm_type": "TR", "variant_id": "tr_mu1_i1_d0.1", "score5_pp": 2.0, "score20_pp": 1.0, "mean_trip_km": 95.0, "admissible": False},
+            {"arm_type": "TR", "variant_id": "tr_mu1_i2_a0.05", "score5_pp": 2.0, "score20_pp": 1.0, "mean_trip_km": 95.0, "admissible": False},
         ]
         sel = select_tero_variants(rows_none)
-        self.assertEqual(sel["role_to_variant"]["TR_sel"], TERO_FALLBACK["variant_id"])
+        self.assertEqual(sel["role_to_variant"]["TR_sel"], "tr_mu1.5_i5_a0.05")
         self.assertEqual(sel["role_to_variant"]["TR_bal"], TERO_FALLBACK["variant_id"])
         self.assertTrue(sel["coincident_tr_sel_tr_bal"])
+
+        # Check TA aggregation enforces stations_all_connected across every seed
+        cells = {f"{m}_k{k}": 0.9 for m in ("U", "T", "R") for k in (3, 10)}
+        ag_u = {
+            "meta": {
+                "variant_id": "AG",
+                "budgets": {
+                    str(b): {"feasible": True, "own_pool_feasible": True, "intact_mean_trip_km": 90.0, "cells_d5": cells, "cells_d20": cells}
+                    for b in (500, 550)
+                },
+            }
+        }
+        def _tr_u(vid, sd, st_ok):
+            return {
+                "meta": {
+                    "variant_id": vid, "seed": sd, "steps_run": 3000, "converged": False,
+                    "active_coarse_edges": 400, "guide_length_km": 1200.0, "guide_cycles": 50,
+                    "stations_connected": st_ok,
+                    "budgets": {
+                        str(b): {
+                            "feasible": True, "own_pool_feasible": True,
+                            "intact_mean_trip_km": 92.0, "out_of_reach_d5": 0.0, "out_of_reach_d20": 0.0,
+                            "exposure_d5": 1.0, "exposure_d20": 1.0, "cells_d5": cells, "cells_d20": cells,
+                        }
+                        for b in (500, 550)
+                    },
+                }
+            }
+        variants = [
+            {"variant_id": "tr_conn_ok", "mu": 1.0, "I0": 5.0, "alpha": 0.05},
+            {"variant_id": "tr_conn_fail", "mu": 1.0, "I0": 2.0, "alpha": 0.15},
+        ]
+        exp_rows, ta_sel = _aggregate_ta(
+            [ag_u, _tr_u("tr_conn_ok", 1, True), _tr_u("tr_conn_ok", 2, True), _tr_u("tr_conn_fail", 1, True), _tr_u("tr_conn_fail", 2, False)],
+            variants, Path("nonexistent"), ta_trials=10, smoke=True,
+        )
+        by_v = {r["variant_id"]: r for r in exp_rows}
+        self.assertTrue(by_v["tr_conn_ok"]["admissible"])
+        self.assertTrue(by_v["tr_conn_ok"]["stations_all_connected"])
+        self.assertAlmostEqual(by_v["tr_conn_ok"]["stations_connected_share"], 1.0)
+        self.assertFalse(by_v["tr_conn_fail"]["admissible"])
+        self.assertFalse(by_v["tr_conn_fail"]["stations_all_connected"])
+        self.assertAlmostEqual(by_v["tr_conn_fail"]["stations_connected_share"], 0.5)
+        self.assertEqual(ta_sel["role_to_variant"]["TR_sel"], "tr_conn_ok")
 
         surf = _make_toy_surface((24, 24), cell=1000.0)
         geom = compute_geometry_v5(surf)
@@ -173,18 +254,23 @@ class PaperV5Tests(unittest.TestCase):
 
     def test_protocol_v5_and_lock(self):
         verify_v5_seed_disjointness(smoke=True)
-        self.assertEqual(len(build_tero_grid(smoke=False)), 12)
+        grid = build_tero_grid(smoke=False)
+        self.assertEqual(len(grid), 12)
+        self.assertTrue(any(v["variant_id"] == TERO_FALLBACK["variant_id"] for v in grid))
         self.assertEqual(len(build_tero_grid(smoke=True)), 2)
         if Path("prepared/surface.npz").is_file() and Path("config.yml").is_file():
             proto = build_protocol_v5_dict()
+            self.assertEqual(proto["protocol_version"], "5.1")
             self.assertEqual(proto["part_t"]["coarse_grid"]["stride_cells"], TERO_STRIDE_CELLS)
             self.assertLessEqual(proto["part_t"]["coarse_grid"]["connected_nodes"], 15000)
+            self.assertEqual(proto["part_t"]["dynamics"]["fallback"]["variant_id"], "tr_mu1.5_i5_a0.05")
+            self.assertTrue(proto["part_t"]["stage_ta"]["admissibility"]["tero_stations_all_connected_all_seeds"])
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             p = root / "scripts/paper_v5/protocol_v5.json"
             p.parent.mkdir(parents=True)
-            p.write_bytes(b'{"schema_version": 5}\n')
+            p.write_bytes(b'{"schema_version": "5.1"}\n')
             subprocess.run(["git", "init"], cwd=tmp, check=True, capture_output=True)
             subprocess.run(["git", "config", "user.email", "t@t.local"], cwd=tmp, check=True)
             subprocess.run(["git", "config", "user.name", "t"], cwd=tmp, check=True)
@@ -192,10 +278,10 @@ class PaperV5Tests(unittest.TestCase):
             subprocess.run(["git", "commit", "-m", "init"], cwd=tmp, check=True, capture_output=True)
             with self.assertRaises(RuntimeError):
                 verify_v5_protocol_lock(root, smoke=False)
-            subprocess.run(["git", "tag", "v5-prereg"], cwd=tmp, check=True)
-            p.write_bytes(b'{"schema_version": 5}\r\n')
+            subprocess.run(["git", "tag", "v5.1-prereg"], cwd=tmp, check=True)
+            p.write_bytes(b'{"schema_version": "5.1"}\r\n')
             info = verify_v5_protocol_lock(root, smoke=False)
-            self.assertEqual(info["git_tag"], "v5-prereg")
+            self.assertEqual(info["git_tag"], "v5.1-prereg")
 
 
 if __name__ == "__main__":

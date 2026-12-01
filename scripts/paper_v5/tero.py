@@ -22,6 +22,7 @@ def build_tero_coarse_graph(surface, stride: int = 12, max_nodes: int = 15000) -
     u_list: list[int] = []
     v_list: list[int] = []
     l_list_km: list[float] = []
+    geom_l_list_km: list[float] = []
     fine_segs: list[list[tuple[int, int]]] = []
     cost = surface.cost
 
@@ -52,12 +53,14 @@ def build_tero_coarse_graph(surface, stride: int = 12, max_nodes: int = 15000) -
                 v_list.append(j)
                 mean_cost = cost_sum / float(stride)
                 seg_len_km = (float(surface.cell) / 1000.0) * float(stride) * float(np.hypot(dr, dc))
+                geom_l_list_km.append(seg_len_km)
                 l_list_km.append(seg_len_km * mean_cost)
                 fine_segs.append(seg)
 
     u0 = np.asarray(u_list, dtype=np.int32)
     v0 = np.asarray(v_list, dtype=np.int32)
     l0 = np.asarray(l_list_km, dtype=np.float64)
+    gl0 = np.asarray(geom_l_list_km, dtype=np.float64)
     g0 = coo_matrix((np.ones(len(u0) * 2), (np.r_[u0, v0], np.r_[v0, u0])), shape=(len(pts), len(pts))).tocsr()
     _, labels = connected_components(g0, directed=False)
     main_comp = int(np.argmax(np.bincount(labels)))
@@ -71,6 +74,7 @@ def build_tero_coarse_graph(surface, stride: int = 12, max_nodes: int = 15000) -
     u_arr = remap[u0[edge_keep]]
     v_arr = remap[v0[edge_keep]]
     l_arr = l0[edge_keep]
+    gl_arr = gl0[edge_keep]
     kept_fine = [fine_segs[k] for k in np.flatnonzero(edge_keep)]
 
     node_rc = np.column_stack([rs[pts[keep_nodes, 0]], cs[pts[keep_nodes, 1]]]).astype(np.int32)
@@ -89,6 +93,7 @@ def build_tero_coarse_graph(surface, stride: int = 12, max_nodes: int = 15000) -
         "u": u_arr,
         "v": v_arr,
         "L": l_arr,
+        "geom_L_km": gl_arr,
         "fine_segments": kept_fine,
     })
 
@@ -130,7 +135,7 @@ def build_tero_solver_cache(graph: dict) -> dict:
         [indptr[j] + int(np.searchsorted(indices[indptr[j] : indptr[j + 1]], j)) for j in range(n - 1)],
         dtype=np.int32,
     )
-    return {
+    out = {
         **graph,
         "ref_sink": ref_sink,
         "free_mask": free,
@@ -140,6 +145,9 @@ def build_tero_solver_cache(graph: dict) -> dict:
         "pos_v": pos_v,
         "pos_diag": pos_diag,
     }
+    if "geom_L_km" not in out:
+        out["geom_L_km"] = np.asarray(out["L"], dtype=np.float64)
+    return out
 
 
 def run_tero_dynamics(
@@ -151,7 +159,7 @@ def run_tero_dynamics(
     dt: float = 0.05,
     tol: float = 1e-5,
 ) -> tuple[np.ndarray, int, bool, np.ndarray]:
-    """Run Tero (2010) conductance ODE returning (D, steps_executed, converged, last_flux)."""
+    """Run Tero (2010) conductance ODE returning (D_bar_last_third, steps_executed, converged, last_flux)."""
     n = int(graph["n_nodes"])
     m = int(graph["n_edges"])
     u_arr = graph["u"]
@@ -175,6 +183,9 @@ def run_tero_dynamics(
     converged = False
     steps_run = 0
     sink_val = -float(I0) / float(n_st - 1)
+    avg_start_idx = (2 * int(steps)) // 3
+    D_sum = np.zeros(m, dtype=np.float64)
+    avg_count = 0
 
     for step_idx in range(int(steps)):
         src = int(st_nodes[int(rng.integers(0, n_st))])
@@ -195,17 +206,90 @@ def run_tero_dynamics(
         dD = float(dt) * ((aQ / (1.0 + aQ)) - D)
         D = np.maximum(D + dD, 1e-12)
         steps_run = step_idx + 1
+        if step_idx >= avg_start_idx:
+            D_sum += D
+            avg_count += 1
         if float(np.max(np.abs(dD))) < float(tol):
             converged = True
             break
 
-    return D, steps_run, converged, Q
+    D_bar = (D_sum / float(avg_count)) if avg_count > 0 else D.copy()
+    return D_bar, steps_run, converged, Q
 
 
-def extract_tero_guide_edges(graph: dict, D: np.ndarray, d_th: float) -> set[tuple[int, int]]:
-    """Rasterize coarse Tero edges exceeding threshold D > d_th into fine-grid sorted edge tuples."""
+def active_tero_edge_mask(D_bar: np.ndarray, alpha: float) -> np.ndarray:
+    """Return boolean mask of coarse edges satisfying D_bar >= alpha * max(D_bar)."""
+    arr = np.asarray(D_bar, dtype=np.float64)
+    if arr.size == 0:
+        return np.zeros(0, dtype=bool)
+    d_max = float(np.max(arr))
+    if d_max <= 0.0:
+        return np.zeros(arr.shape, dtype=bool)
+    return arr >= float(alpha) * d_max
+
+
+def analyze_tero_guide_subgraph(graph: dict, D_bar: np.ndarray, alpha: float) -> dict:
+    """Compute E, V, C, Betti-1 cycles (E - V + C), geometric length (km), and all-station connectivity."""
+    mask = active_tero_edge_mask(D_bar, alpha)
+    idx = np.flatnonzero(mask)
+    e_cnt = int(idx.size)
+    if e_cnt == 0:
+        return {
+            "active_edges": 0,
+            "active_vertices": 0,
+            "components": 0,
+            "cycles": 0,
+            "guide_length_km": 0.0,
+            "stations_connected": False,
+        }
+
+    u_arr = graph["u"]
+    v_arr = graph["v"]
+    geom_l = np.asarray(graph.get("geom_L_km", graph["L"]), dtype=np.float64)
+    guide_len_km = float(np.sum(geom_l[idx]))
+
+    n = int(graph["n_nodes"])
+    parent = list(range(n))
+
+    def _find(x: int) -> int:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    act_u = u_arr[idx].tolist()
+    act_v = v_arr[idx].tolist()
+    for a, b in zip(act_u, act_v):
+        ra, rb = _find(a), _find(b)
+        if ra != rb:
+            parent[rb] = ra
+
+    active_nodes = set(act_u) | set(act_v)
+    v_cnt = len(active_nodes)
+    c_cnt = len({_find(x) for x in active_nodes})
+    cycles = e_cnt - v_cnt + c_cnt
+
+    st_nodes = [int(x) for x in graph["station_nodes"]]
+    stations_conn = (
+        len(st_nodes) > 0
+        and all(s in active_nodes for s in st_nodes)
+        and len({_find(s) for s in st_nodes}) == 1
+    )
+    return {
+        "active_edges": e_cnt,
+        "active_vertices": v_cnt,
+        "components": c_cnt,
+        "cycles": int(cycles),
+        "guide_length_km": guide_len_km,
+        "stations_connected": bool(stations_conn),
+    }
+
+
+def extract_tero_guide_edges(graph: dict, D_bar: np.ndarray, alpha: float) -> set[tuple[int, int]]:
+    """Rasterize coarse Tero edges satisfying D_bar >= alpha * max(D_bar) into fine-grid sorted edge tuples."""
     fine_segs = graph["fine_segments"]
+    mask = active_tero_edge_mask(D_bar, alpha)
     guide: set[tuple[int, int]] = set()
-    for idx in np.flatnonzero(D > float(d_th)).tolist():
+    for idx in np.flatnonzero(mask).tolist():
         guide.update(fine_segs[idx])
     return guide

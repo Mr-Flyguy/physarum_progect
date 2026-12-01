@@ -94,7 +94,12 @@ from scripts.paper_v5.protocol_v5 import (
     build_tero_grid,
     verify_v5_protocol_lock,
 )
-from scripts.paper_v5.tero import build_tero_coarse_graph, extract_tero_guide_edges, run_tero_dynamics
+from scripts.paper_v5.tero import (
+    analyze_tero_guide_subgraph,
+    build_tero_coarse_graph,
+    extract_tero_guide_edges,
+    run_tero_dynamics,
+)
 
 
 _WORKER_CTX: dict = {}
@@ -290,6 +295,7 @@ def _build_or_load_design(
     ad_routes = None
     p_pool, r_pool = 0.6, 3000.0
     build_method = arm_method
+    tero_guide_meta = None
 
     if arm_method == "AG":
         guide_edges = baseline_edges("astar", surf, routes, ref)
@@ -306,17 +312,20 @@ def _build_or_load_design(
         guide_edges = net.edges
     elif arm_method == "TR":
         assert tero_params is not None
-        mu, i0, dth = float(tero_params["mu"]), float(tero_params["I0"]), float(tero_params["d_th"])
+        mu, i0, alpha = float(tero_params["mu"]), float(tero_params["I0"]), float(tero_params["alpha"])
         sim_p = _tero_sim_path(res_dir, mu, i0, int(seed))
         graph = _get_worker_tero_graph()
+        D_bar = None
         if sim_p.is_file():
             with np.load(sim_p, allow_pickle=False) as dnpz:
-                D = dnpz["D"]
-        else:
-            D, steps_run, conv, _ = run_tero_dynamics(graph, mu=mu, I0=i0, seed=int(seed), steps=TERO_STEPS, dt=TERO_DT, tol=TERO_CONVERGE_TOL)
+                if "D_bar" in dnpz.files:
+                    D_bar = dnpz["D_bar"]
+        if D_bar is None:
+            D_bar, steps_run, conv, _ = run_tero_dynamics(graph, mu=mu, I0=i0, seed=int(seed), steps=TERO_STEPS, dt=TERO_DT, tol=TERO_CONVERGE_TOL)
             sim_p.parent.mkdir(parents=True, exist_ok=True)
-            save_npz(sim_p, compressed=True, D=D, steps_run=np.array(steps_run), converged=np.array(conv))
-        guide_edges = extract_tero_guide_edges(graph, D, dth)
+            save_npz(sim_p, compressed=True, D_bar=D_bar, steps_run=np.array(steps_run), converged=np.array(conv))
+        guide_edges = extract_tero_guide_edges(graph, D_bar, alpha)
+        tero_guide_meta = analyze_tero_guide_subgraph(graph, D_bar, alpha)
         build_method = "PG"  # exact same PG own-guided construction rule (T.0)
     else:
         raise ValueError(f"Unknown method: {arm_method}")
@@ -361,6 +370,8 @@ def _build_or_load_design(
             "out_of_reach_d20": out_of_reach_share(surf, arr, D20_RADIUS_M, hull_flat=hull_flat),
         }
     meta = {"arm_method": arm_method, "variant_id": vid, "seed": seed, "records": records}
+    if tero_guide_meta is not None:
+        meta["tero_guide"] = tero_guide_meta
     save_arrs["meta_json"] = np.array(json.dumps(meta, ensure_ascii=False))
     rw_path.parent.mkdir(parents=True, exist_ok=True)
     save_npz(rw_path, compressed=True, **save_arrs)
@@ -405,11 +416,13 @@ def _worker_tero_sim(job: tuple[float, float, int]) -> str:
     res_dir = _WORKER_CTX["results_dir"]
     p = _tero_sim_path(res_dir, mu, i0, seed)
     if p.is_file():
-        return str(p)
+        with np.load(p, allow_pickle=False) as dnpz:
+            if "D_bar" in dnpz.files:
+                return str(p)
     graph = _get_worker_tero_graph()
-    D, steps_run, conv, _ = run_tero_dynamics(graph, mu=mu, I0=i0, seed=seed, steps=TERO_STEPS, dt=TERO_DT, tol=TERO_CONVERGE_TOL)
+    D_bar, steps_run, conv, _ = run_tero_dynamics(graph, mu=mu, I0=i0, seed=seed, steps=TERO_STEPS, dt=TERO_DT, tol=TERO_CONVERGE_TOL)
     p.parent.mkdir(parents=True, exist_ok=True)
-    save_npz(p, compressed=True, D=D, steps_run=np.array(steps_run), converged=np.array(conv))
+    save_npz(p, compressed=True, D_bar=D_bar, steps_run=np.array(steps_run), converged=np.array(conv))
     return str(p)
 
 
@@ -527,16 +540,28 @@ def _worker_ta_eval_unit(job: dict) -> dict:
         tero_params=job.get("tero_params"),
     )
 
-    steps_run, conv, n_act = None, None, None
+    steps_run, conv, n_act, g_len_km, g_cyc, st_conn = None, None, None, None, None, None
     if arm_type == "TR":
         tp = job["tero_params"]
+        alpha = float(tp["alpha"])
         sim_p = _tero_sim_path(res_dir, float(tp["mu"]), float(tp["I0"]), int(seed))
         if sim_p.is_file():
+            graph = _get_worker_tero_graph()
             with np.load(sim_p, allow_pickle=False) as dnpz:
-                D = dnpz["D"]
+                d_vec = dnpz["D_bar"] if "D_bar" in dnpz.files else dnpz["D"]
                 steps_run = int(dnpz["steps_run"])
                 conv = bool(dnpz["converged"])
-                n_act = int(np.sum(D > float(tp["d_th"])))
+                g_info = analyze_tero_guide_subgraph(graph, d_vec, alpha)
+                n_act = int(g_info["active_edges"])
+                g_len_km = float(g_info["guide_length_km"])
+                g_cyc = int(g_info["cycles"])
+                st_conn = bool(g_info["stations_connected"])
+        elif isinstance(d_meta.get("tero_guide"), dict):
+            g_info = d_meta["tero_guide"]
+            n_act = int(g_info["active_edges"])
+            g_len_km = float(g_info["guide_length_km"])
+            g_cyc = int(g_info["cycles"])
+            st_conn = bool(g_info["stations_connected"])
 
     rec_out = {}
     compact = {}
@@ -574,6 +599,9 @@ def _worker_ta_eval_unit(job: dict) -> dict:
         "steps_run": steps_run,
         "converged": conv,
         "active_coarse_edges": n_act,
+        "guide_length_km": g_len_km,
+        "guide_cycles": g_cyc,
+        "stations_connected": st_conn,
         "budgets": rec_out,
     }
     _serialize_unit(upath, meta, compact)
@@ -653,6 +681,17 @@ def _worker_tb_eval_unit(job: dict) -> dict:
             compact[(int(b), "D20", mod, int(k))] = triple
 
     meta = {"arm_type": arm_type, "variant_id": vid, "seed": seed, "budgets": rec_out}
+    if arm_type == "TR":
+        tg = d_meta.get("tero_guide")
+        if tg is None and job.get("tero_params"):
+            tp = job["tero_params"]
+            sp = _tero_sim_path(res_dir, float(tp["mu"]), float(tp["I0"]), int(seed))
+            if sp.is_file():
+                with np.load(sp, allow_pickle=False) as dnpz:
+                    d_vec = dnpz["D_bar"] if "D_bar" in dnpz.files else dnpz["D"]
+                    tg = analyze_tero_guide_subgraph(_get_worker_tero_graph(), d_vec, float(tp["alpha"]))
+        if tg is not None:
+            meta["tero_guide"] = tg
     _serialize_unit(upath, meta, compact)
     return {"meta": meta, "compact": compact}
 
@@ -822,6 +861,7 @@ def _aggregate_ta(a_units: list[dict], variants: list[dict], v4_dir: Path, ta_tr
         oor5_v, oor20_v, e5_v, e20_v = [], [], [], []
         d5_diffs, d20_diffs = [], []
         steps_v, conv_cnt, act_v = [], 0, []
+        glen_v, cyc_v, st_conn_v = [], [], []
 
         for u in units:
             if u["meta"].get("steps_run") is not None:
@@ -830,6 +870,12 @@ def _aggregate_ta(a_units: list[dict], variants: list[dict], v4_dir: Path, ta_tr
                 conv_cnt += 1
             if u["meta"].get("active_coarse_edges") is not None:
                 act_v.append(int(u["meta"]["active_coarse_edges"]))
+            if u["meta"].get("guide_length_km") is not None:
+                glen_v.append(float(u["meta"]["guide_length_km"]))
+            if u["meta"].get("guide_cycles") is not None:
+                cyc_v.append(int(u["meta"]["guide_cycles"]))
+            if u["meta"].get("stations_connected") is not None:
+                st_conn_v.append(bool(u["meta"]["stations_connected"]))
             for b in DEFAULT_BUDGETS:
                 br = u["meta"]["budgets"].get(str(b), {})
                 if not br.get("feasible") or not br.get("own_pool_feasible"):
@@ -856,7 +902,9 @@ def _aggregate_ta(a_units: list[dict], variants: list[dict], v4_dir: Path, ta_tr
         mt = {b: (float(np.mean(trips_b[b])) if len(trips_b[b]) == len(units) and units else math.inf) for b in DEFAULT_BUDGETS}
         trip_ok = all(mt[b] <= TRIP_LIMIT_RATIO * ag_trips[b] + 1e-9 for b in DEFAULT_BUDGETS)
         oor20_ok = max_oor20 <= OUT_OF_REACH_MAX_PCT + 1e-9
-        admissible = bool(own_ok and trip_ok and oor20_ok)
+        all_st_conn = bool(st_conn_v) and (len(st_conn_v) == len(units)) and all(st_conn_v)
+        st_conn_share = float(np.mean([1.0 if x else 0.0 for x in st_conn_v])) if st_conn_v else 0.0
+        admissible = bool(own_ok and trip_ok and oor20_ok and all_st_conn)
         s5 = float(np.mean(d5_diffs)) if len(d5_diffs) == 12 else -math.inf
         s20 = float(np.mean(d20_diffs)) if len(d20_diffs) == 12 else -math.inf
         rows.append({
@@ -864,7 +912,7 @@ def _aggregate_ta(a_units: list[dict], variants: list[dict], v4_dir: Path, ta_tr
             "variant_id": vid,
             "mu": var["mu"],
             "I0": var["I0"],
-            "d_th": var["d_th"],
+            "alpha": var["alpha"],
             "score5_pp": s5,
             "score20_pp": s20,
             "min_score_pp": min(s5, s20),
@@ -872,15 +920,19 @@ def _aggregate_ta(a_units: list[dict], variants: list[dict], v4_dir: Path, ta_tr
             "own_pool_all_feasible": own_ok,
             "trip_within_1_10_ag": trip_ok,
             "out_of_reach_d20_all_le_1pct": oor20_ok,
+            "stations_all_connected": all_st_conn,
+            "stations_connected_share": st_conn_share,
             "max_out_of_reach_d20_pct": max_oor20,
             "mean_out_of_reach_d5_pct": float(np.mean(oor5_v)) if oor5_v else math.nan,
             "mean_out_of_reach_d20_pct": float(np.mean(oor20_v)) if oor20_v else math.nan,
             "mean_trip_km": float(np.mean(list(mt.values()))) if all(math.isfinite(x) for x in mt.values()) else math.inf,
             "mean_exposure_d5": float(np.mean(e5_v)) if e5_v else math.nan,
             "mean_exposure_d20": float(np.mean(e20_v)) if e20_v else math.nan,
+            "guide_length_km": float(np.mean(glen_v)) if glen_v else 0.0,
             "mean_steps": float(np.mean(steps_v)) if steps_v else 0.0,
             "converged_runs": int(conv_cnt),
             "mean_active_edges": float(np.mean(act_v)) if act_v else 0.0,
+            "mean_cycles": float(np.mean(cyc_v)) if cyc_v else 0.0,
         })
 
     sel = select_tero_variants(rows)
@@ -925,6 +977,7 @@ def _collect_costs_and_all_connected(
             oor20 = 100.0 * float(np.mean([float(r["out_of_reach_d20"]) for r in brecs]))
             e5 = [float(r["exposure_d5"]) for r in brecs if r.get("exposure_d5") is not None]
             e20 = [float(r["exposure_d20"]) for r in brecs if r.get("exposure_d20") is not None]
+            tg_list = [u["meta"]["tero_guide"] for u in units if isinstance(u["meta"].get("tero_guide"), dict)]
             cost_rows.append({
                 "budget_km": int(b),
                 "arm": arm_r,
@@ -940,6 +993,10 @@ def _collect_costs_and_all_connected(
                 "out_of_reach_d20_pct": oor20,
                 "exposure_d5": float(np.mean(e5)) if e5 else math.nan,
                 "exposure_d20": float(np.mean(e20)) if e20 else math.nan,
+                "guide_length_km": float(np.mean([float(tg["guide_length_km"]) for tg in tg_list])) if tg_list else None,
+                "active_edges": float(np.mean([float(tg["active_edges"]) for tg in tg_list])) if tg_list else None,
+                "cycles": float(np.mean([float(tg["cycles"]) for tg in tg_list])) if tg_list else None,
+                "stations_connected_share": float(np.mean([1.0 if tg["stations_connected"] else 0.0 for tg in tg_list])) if tg_list else None,
             })
 
     # Secondary all_connected_share + mean_detour_km table across S1..S3 and D5..D20
@@ -1198,10 +1255,12 @@ def run_v5(
                 write_csv_rows(
                     results_dir / "exploration_tero.csv",
                     [
-                        "arm_type", "variant_id", "mu", "I0", "d_th", "score5_pp", "score20_pp", "min_score_pp",
+                        "arm_type", "variant_id", "mu", "I0", "alpha", "score5_pp", "score20_pp", "min_score_pp",
                         "admissible", "own_pool_all_feasible", "trip_within_1_10_ag", "out_of_reach_d20_all_le_1pct",
-                        "max_out_of_reach_d20_pct", "mean_out_of_reach_d5_pct", "mean_out_of_reach_d20_pct",
-                        "mean_trip_km", "mean_exposure_d5", "mean_exposure_d20", "mean_steps", "converged_runs", "mean_active_edges",
+                        "stations_all_connected", "stations_connected_share", "max_out_of_reach_d20_pct",
+                        "mean_out_of_reach_d5_pct", "mean_out_of_reach_d20_pct", "mean_trip_km",
+                        "mean_exposure_d5", "mean_exposure_d20", "guide_length_km",
+                        "mean_steps", "converged_runs", "mean_active_edges", "mean_cycles",
                     ],
                     exp_tero_rows,
                     provenance,
@@ -1225,8 +1284,12 @@ def run_v5(
                 selection_tero = json.loads(sel_p.read_text(encoding="utf-8"))
                 exp_tero_rows = read_csv_typed(
                     results_dir / "exploration_tero.csv",
-                    float_cols=("mu", "I0", "d_th", "score5_pp", "score20_pp", "min_score_pp", "mean_trip_km"),
-                    bool_cols=("admissible",),
+                    float_cols=(
+                        "mu", "I0", "alpha", "score5_pp", "score20_pp", "min_score_pp",
+                        "stations_connected_share", "mean_trip_km", "guide_length_km",
+                        "mean_active_edges", "mean_cycles",
+                    ),
+                    bool_cols=("admissible", "stations_all_connected"),
                 )
             elif sel_p.is_file():
                 selection_tero = json.loads(sel_p.read_text(encoding="utf-8"))
@@ -1386,6 +1449,7 @@ def run_v5(
             rep_seed = b_seeds[0]
             sample_nets: dict[str, set] = {}
             tero_guide_sample: set | None = None
+            tero_guide_meta: dict | None = None
 
             def _edges_550(am: str, vid: str, sd: int | str) -> set | None:
                 ro_p, rw_p = _design_paths_ro_and_rw(results_dir, v4_dir, vid, sd, allow_v4_ro=not smoke and am != "TR")
@@ -1408,7 +1472,14 @@ def run_v5(
                 if sp.is_file():
                     graph = _get_worker_tero_graph()
                     with np.load(sp, allow_pickle=False) as dnpz:
-                        tero_guide_sample = extract_tero_guide_edges(graph, dnpz["D"], float(tp["d_th"]))
+                        d_vec = dnpz["D_bar"] if "D_bar" in dnpz.files else dnpz["D"]
+                        alpha = float(tp["alpha"])
+                        tero_guide_sample = extract_tero_guide_edges(graph, d_vec, alpha)
+                        tero_guide_meta = {
+                            "alpha": alpha,
+                            "variant_id": tr_vid,
+                            **analyze_tero_guide_subgraph(graph, d_vec, alpha),
+                        }
 
             ex_trials = {}
             if sample_nets.get("AG"):
@@ -1434,6 +1505,7 @@ def run_v5(
                 geometry_info=geometry_info,
                 sample_nets_550=sample_nets,
                 tero_guide_sample=tero_guide_sample,
+                tero_guide_meta=tero_guide_meta,
                 example_trials=ex_trials,
                 seed_label=str(rep_seed),
             )
@@ -1479,6 +1551,7 @@ def _persist_tables_partial(
             "budget_km", "arm", "variant_id", "n_seeds", "mean_tl_km", "ring_share_pct",
             "intact_mean_trip_km", "trip_diff_vs_ag_pct", "weighted_energy_kWh", "energy_diff_vs_ag_pct",
             "out_of_reach_d5_pct", "out_of_reach_d20_pct", "exposure_d5", "exposure_d20",
+            "guide_length_km", "active_edges", "cycles", "stations_connected_share",
         ],
         cost_rows,
         provenance,

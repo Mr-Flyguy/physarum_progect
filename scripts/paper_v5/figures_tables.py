@@ -256,6 +256,7 @@ def fig22_tero_networks(
     fig_dir: Path,
     provenance: dict,
     seed_label: str,
+    tero_guide_meta: dict | None = None,
 ) -> None:
     """2x2 map comparing Tero guiding edges, final TR_sel (550 km), PG_v3, and AG."""
     if tero_guide is None or tr_sel_edges is None:
@@ -265,10 +266,18 @@ def fig22_tero_networks(
     bounds = extent(surface.prepared)
     box = _stations_box(surface, margin_km=16.0, ratio=1.28)
 
-    fig, axes = plt.subplots(2, 2, figsize=(7.16, 5.8))
-    fig.subplots_adjust(left=0.03, right=0.98, top=0.94, bottom=0.05, wspace=0.06, hspace=0.14)
+    fig, axes = plt.subplots(2, 2, figsize=(7.16, 6.0))
+    fig.subplots_adjust(left=0.03, right=0.98, top=0.90, bottom=0.05, wspace=0.06, hspace=0.20)
+    if tero_guide_meta:
+        alpha_s = f"{float(tero_guide_meta['alpha']):g}" if "alpha" in tero_guide_meta else "--"
+        glen_s = f"{float(tero_guide_meta['guide_length_km']):.1f}"
+        cyc_s = f"{int(tero_guide_meta['cycles'])}"
+        e_s = f"{int(tero_guide_meta['active_edges'])}"
+        ttl_a = f"(a) Tero guide (alpha={alpha_s}, seed {seed_label})\nlen = {glen_s} km, cycles = {cyc_s} (E = {e_s})"
+    else:
+        ttl_a = f"(a) Tero guiding edges (seed {seed_label})"
     specs = [
-        (tero_guide, "#882255", f"(a) Tero guiding edges (D > D_th, seed {seed_label})"),
+        (tero_guide, "#882255", ttl_a),
         (tr_sel_edges, COLORS_V5["TR_sel"], f"(b) Final TR_sel network (seed {seed_label}, 550 km)"),
         (pg_v3_edges, COLORS_V5["PG_v3"], f"(c) PG_v3 network (seed {seed_label}, 550 km)"),
         (ag_edges, COLORS_V5["AG"], "(d) A*-guided network (AG, 550 km)"),
@@ -277,7 +286,8 @@ def fig22_tero_networks(
         ax.imshow(relief, extent=bounds, origin="upper", cmap="gray", vmin=0, vmax=1, zorder=1)
         if edges:
             _draw_edges(ax, surface, edges, color=col, lw=1.45, zorder=4)
-        _decorate_map_panel(ax, surface, box, scale_km=25, title=ttl)
+        _decorate_map_panel(ax, surface, box, scale_km=25, title="")
+        ax.set_title(ttl, loc="left", fontsize=8.3, fontweight="semibold", color="#19343a", pad=4)
     _save_fig_v5(fig, fig_dir, "fig22_tero_networks", provenance)
 
 
@@ -429,6 +439,7 @@ def generate_v5_reports(
     tero_guide_sample: set | None,
     example_trials: dict[str, dict],
     seed_label: str,
+    tero_guide_meta: dict | None = None,
 ) -> None:
     """Render fig19-fig23, table12_v5, table13_tero, paper_numbers_v5.json, and strictly number-driven RESULTS_v5_ru.md."""
     provenance = {
@@ -446,6 +457,7 @@ def generate_v5_reports(
     fig22_tero_networks(
         surface, tero_guide_sample, sample_nets_550.get("TR_sel"),
         sample_nets_550.get("PG_v3"), sample_nets_550.get("AG"), fig_dir, provenance, seed_label,
+        tero_guide_meta=tero_guide_meta,
     )
     fig23_tero_forest(test_rows, fig_dir, provenance)
 
@@ -505,11 +517,18 @@ def generate_v5_reports(
             "energy_or_oor": summary_v5.get("part_t_t2_verdict", "--") if fk.startswith("T2") else "--",
         })
     for r in cost_rows:
+        det_str = f"len={float(r['mean_tl_km']):.1f} km, ring={float(r['ring_share_pct']):.1f}%"
+        if r.get("guide_length_km") not in (None, ""):
+            det_str += (
+                f", guide={float(r['guide_length_km']):.1f} km "
+                f"(E={float(r['active_edges']):.0f}, cyc={float(r['cycles']):.0f}, "
+                f"conn={100.0 * float(r['stations_connected_share']):.0f}%)"
+            )
         t13_rows.append({
             "section": "Cost",
             "item": r["arm"],
             "budget": str(r["budget_km"]),
-            "detail": f"len={float(r['mean_tl_km']):.1f} km, ring={float(r['ring_share_pct']):.1f}%",
+            "detail": det_str,
             "diff_or_trip": f"{float(r['intact_mean_trip_km']):.2f} km ({float(r['trip_diff_vs_ag_pct']):+.2f}%)",
             "energy_or_oor": f"{float(r['weighted_energy_kWh']):.2f} kWh ({float(r['energy_diff_vs_ag_pct']):+.2f}%), D5>{r['out_of_reach_d5_pct']:.1f}%",
         })
@@ -606,6 +625,13 @@ def _write_results_v5_ru(
         s_sel = selection_tero["selected"]["TR_sel"]
         s_bal = selection_tero["selected"]["TR_bal"]
         lines.append(f"- Этап TA: допустимых вариантов Tero **{tr_adm} из {tr_tot}**; `TR_sel = {s_sel['variant_id']}` ({s_sel['reason']}); `TR_bal = {s_bal['variant_id']}` ({s_bal['reason']}); совпали: `{selection_tero['coincident_tr_sel_tr_bal']}`.")
+        sel_row = s_sel.get("row") or {}
+        if sel_row.get("guide_length_km") not in (None, ""):
+            lines.append(
+                f"- Направляющая сеть `TR_sel` на TA: длина `{float(sel_row['guide_length_km']):.1f} км`, "
+                f"активных рёбер `{float(sel_row['mean_active_edges']):.1f}`, циклов `{float(sel_row['mean_cycles']):.1f}`, "
+                f"доля сидов со связными станциями `{100.0 * float(sel_row['stations_connected_share']):.0f}%`."
+            )
     t_fam = summary_v5.get("part_t_families") or {}
     if t_fam:
         t1, t2a, t2b, t3 = t_fam["T1"], t_fam["T2a"], t_fam["T2b"], t_fam["T3"]
@@ -623,11 +649,18 @@ def _write_results_v5_ru(
     lines.extend(["", "## Стоимость и экспозиция (550 км)"])
     for r in cost_rows:
         if int(r["budget_km"]) == 550:
+            guide_extra = ""
+            if r.get("guide_length_km") not in (None, ""):
+                guide_extra = (
+                    f", напр. сеть `{float(r['guide_length_km']):.1f} км` "
+                    f"(E=`{float(r['active_edges']):.1f}`, циклы `{float(r['cycles']):.1f}`, "
+                    f"станции `{100.0 * float(r['stations_connected_share']):.0f}%`)"
+                )
             lines.append(
                 f"- `550 км {r['arm']}`: длина `{float(r['mean_tl_km']):.1f} км`, поездка `{float(r['intact_mean_trip_km']):.2f} км` ({float(r['trip_diff_vs_ag_pct']):+.2f}%), "
                 f"энергия `{float(r['weighted_energy_kWh']):.2f} кВт·ч` ({float(r['energy_diff_vs_ag_pct']):+.2f}%), "
                 f"вне D5 `{float(r['out_of_reach_d5_pct']):.2f}%`, вне D20 `{float(r['out_of_reach_d20_pct']):.2f}%`, "
-                f"экспоз. D5 `{_fmt(r.get('exposure_d5'), 2)}`, D20 `{_fmt(r.get('exposure_d20'), 2)}`."
+                f"экспоз. D5 `{_fmt(r.get('exposure_d5'), 2)}`, D20 `{_fmt(r.get('exposure_d20'), 2)}`{guide_extra}."
             )
 
     lines.extend(["", "См. рисунки `paper/figures/fig19`–`fig23` и таблицы `paper/tables/table12_v5`, `table13_tero`."])
