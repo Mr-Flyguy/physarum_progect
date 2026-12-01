@@ -1,0 +1,411 @@
+{
+  "schema_version": 4,
+  "status": "preregistered",
+  "post_hoc_origin_disclosure": "paper_v4 was designed after inspecting paper_v3 results: PG_v3 (pg_s500_m20k_f30k_n0.3_p0.6_r3000) placed ~18% of network road length beyond hull_distance > 5000 + 2520 m (vs ~10% for AG), and post-hoc domain sweeps showed the PG advantage vanishes by 10 km and reverses by 12.5-30 km.",
+  "zones": {
+    "D5": {
+      "radius_m": 5000.0,
+      "definition": "surface.allowed & (station_hull_distance <= 5000 m)"
+    },
+    "D20": {
+      "radius_m": 20000.0,
+      "definition": "surface.allowed & (station_hull_distance <= 20000 m)"
+    },
+    "hazard_weights": {
+      "U": "uniform over zone pool",
+      "T": "max(cost - 1, 0) over zone pool",
+      "R": "max(rock_fraction, 0) over zone pool"
+    },
+    "out_of_reach_definition": "fraction of road length whose endpoint max hull distance > R + 2520 m",
+    "exposure_definition": "sum over road cells of (hit_prob_21x21[cell] * cell_road_length_km[cell])",
+    "A5_cells": 62283,
+    "A20_cells": 160684,
+    "A5_area_km2": 3587.5008,
+    "A20_area_km2": 9255.3984,
+    "density_ratio_A20_A5": 2.579901417722332,
+    "k_eq": {
+      "3": 8,
+      "10": 26
+    },
+    "d20_k_values": [
+      3,
+      8,
+      10,
+      26
+    ]
+  },
+  "construction_rules": {
+    "tour": "station_tour(reference)",
+    "guide_mode": "exclusive",
+    "ring_separation_m": 6000,
+    "ring_guide_penalty": 0.6,
+    "ring_guide_range_m": 3000,
+    "tolerance_fraction_below": 0.005,
+    "budgets_km": [
+      500,
+      550
+    ],
+    "selection_criterion": "minimum mean intact geometric shortest distance across all 15 terminal pairs",
+    "mandatory_resilience": "all 6 terminals linked and zero critical bridges (two-edge connected)"
+  },
+  "grid": {
+    "square_side_cells": 21,
+    "square_side_m": 5040.0,
+    "budgets_km": [
+      500,
+      550
+    ],
+    "models": [
+      "U",
+      "T",
+      "R"
+    ],
+    "stage_a_k": [
+      3,
+      10
+    ],
+    "stage_b_d5_k": [
+      3,
+      10
+    ],
+    "stage_b_d20_k": [
+      3,
+      8,
+      10,
+      26
+    ],
+    "stage_c_k": [
+      3,
+      10
+    ],
+    "stage_c_radii_m": [
+      5000,
+      7500,
+      10000,
+      12500,
+      15000,
+      20000,
+      30000
+    ]
+  },
+  "stage_a": {
+    "variants_count": 48,
+    "seeds": [
+      20000,
+      20001,
+      20002,
+      20003,
+      20004,
+      20005,
+      20006,
+      20007,
+      20008,
+      20009
+    ],
+    "trials": 1024,
+    "area_seeds": {
+      "D20": {
+        "U": 98101,
+        "T": 98102,
+        "R": 98103
+      },
+      "D5": {
+        "U": 98111,
+        "T": 98112,
+        "R": 98113
+      }
+    },
+    "admissibility": {
+      "own_pool_all_feasible": true,
+      "max_intact_trip_ratio_vs_ag": 1.1,
+      "max_d20_out_of_reach_pct_per_network": 1.0
+    },
+    "selection": {
+      "PG_sel": "argmax score20 among admissible (within 0.2 pp min intact trip; fallback pg_default)",
+      "PG_bal": "argmax min(score5, score20) among admissible (within 0.2 pp min intact trip; fallback pg_default)",
+      "tie_band_pp": 0.2
+    },
+    "fixed_arms": {
+      "PG_v3": "pg_s500_m20k_f30k_n0.3_p0.6_r3000",
+      "PG_default": "pg_default"
+    }
+  },
+  "stage_b": {
+    "profiles": {
+      "full": {
+        "network_seeds": 50,
+        "stage_b_seeds": [
+          42000,
+          42001,
+          42002,
+          42003,
+          42004,
+          42005,
+          42006,
+          42007,
+          42008,
+          42009,
+          42010,
+          42011,
+          42012,
+          42013,
+          42014,
+          42015,
+          42016,
+          42017,
+          42018,
+          42019,
+          42020,
+          42021,
+          42022,
+          42023,
+          42024,
+          42025,
+          42026,
+          42027,
+          42028,
+          42029,
+          42030,
+          42031,
+          42032,
+          42033,
+          42034,
+          42035,
+          42036,
+          42037,
+          42038,
+          42039,
+          42040,
+          42041,
+          42042,
+          42043,
+          42044,
+          42045,
+          42046,
+          42047,
+          42048,
+          42049
+        ],
+        "stage_a_trials": 1024,
+        "stage_b_trials": 8192,
+        "stage_c_trials": 2048,
+        "bootstrap_draws": 10000
+      },
+      "fast": {
+        "network_seeds": 30,
+        "stage_b_seeds": [
+          42000,
+          42001,
+          42002,
+          42003,
+          42004,
+          42005,
+          42006,
+          42007,
+          42008,
+          42009,
+          42010,
+          42011,
+          42012,
+          42013,
+          42014,
+          42015,
+          42016,
+          42017,
+          42018,
+          42019,
+          42020,
+          42021,
+          42022,
+          42023,
+          42024,
+          42025,
+          42026,
+          42027,
+          42028,
+          42029
+        ],
+        "stage_a_trials": 1024,
+        "stage_b_trials": 4096,
+        "stage_c_trials": 2048,
+        "bootstrap_draws": 10000
+      }
+    },
+    "area_seeds": {
+      "D20": {
+        "U": 42117,
+        "T": 42118,
+        "R": 42119
+      },
+      "D5": {
+        "U": 42127,
+        "T": 42128,
+        "R": 42129
+      }
+    },
+    "controls": [
+      "AG",
+      "MG",
+      "TO",
+      "AD"
+    ],
+    "ad_fixed": {
+      "variant_id": "AD",
+      "f_div": 2.0,
+      "r_div": 1000
+    },
+    "bootstrap": {
+      "method": "two_stage_paired_seeds_x_trials",
+      "seed": 940123,
+      "draws_full": 10000,
+      "draws_smoke": 200
+    },
+    "hypothesis_families": {
+      "F1": {
+        "label": "main_D20",
+        "arm": "PG_sel",
+        "control": "AG",
+        "zone": "D20",
+        "k": [
+          3,
+          10
+        ],
+        "cells": 12,
+        "adjustment": "holm_12"
+      },
+      "F2a": {
+        "label": "compromise_non_inferior_D20",
+        "arm": "PG_bal",
+        "control": "AG",
+        "zone": "D20",
+        "k": [
+          3,
+          10
+        ],
+        "cells": 12,
+        "criterion": "lower_90_pp > -2.0"
+      },
+      "F2b": {
+        "label": "compromise_gain_D5",
+        "arm": "PG_bal",
+        "control": "AG",
+        "zone": "D5",
+        "k": [
+          3,
+          10
+        ],
+        "cells": 12,
+        "adjustment": "holm_12"
+      },
+      "F2_verdict_rule": {
+        "confirmed": "F2a == 12/12 AND F2b positive Holm < 0.05 in >= 6/12",
+        "partial": "F2a >= 10/12 AND F2b positive Holm < 0.05 in >= 3/12",
+        "otherwise": "not confirmed"
+      },
+      "F3": {
+        "label": "replication_v3_D5",
+        "arm": "PG_v3",
+        "control": "AG",
+        "zone": "D5",
+        "k": [
+          3,
+          10
+        ],
+        "cells": 12,
+        "adjustment": "holm_12"
+      },
+      "F4": {
+        "label": "density_matched_D20",
+        "arms": [
+          "PG_sel",
+          "PG_bal",
+          "PG_v3",
+          "PG_default"
+        ],
+        "control": "AG",
+        "zone": "D20",
+        "k": [
+          8,
+          26
+        ],
+        "cells_per_arm": 12,
+        "adjustment": "holm_12_within_arm"
+      }
+    }
+  },
+  "stage_c": {
+    "radii_m": [
+      5000,
+      7500,
+      10000,
+      12500,
+      15000,
+      20000,
+      30000
+    ],
+    "k": [
+      3,
+      10
+    ],
+    "models": [
+      "U",
+      "T",
+      "R"
+    ],
+    "budgets_km": [
+      500,
+      550
+    ],
+    "trials": 2048,
+    "area_seeds": {
+      "U": 97001,
+      "T": 97002,
+      "R": 97003
+    },
+    "adjustment": "none (descriptive 95% CIs)"
+  },
+  "smoke": {
+    "variants": 3,
+    "stage_a_seeds": [
+      20000,
+      20001
+    ],
+    "stage_b_seeds": [
+      20010,
+      20011
+    ],
+    "trials": 64,
+    "stage_c_radii_m": [
+      5000,
+      20000
+    ],
+    "bootstrap_draws": 200,
+    "area_seeds": {
+      "stage_a_D20": {
+        "U": 98101,
+        "T": 98102,
+        "R": 98103
+      },
+      "stage_a_D5": {
+        "U": 98111,
+        "T": 98112,
+        "R": 98113
+      },
+      "stage_b_D20": {
+        "U": 88401,
+        "T": 88402,
+        "R": 88403
+      },
+      "stage_b_D5": {
+        "U": 88411,
+        "T": 88412,
+        "R": 88413
+      },
+      "stage_c": {
+        "U": 88421,
+        "T": 88422,
+        "R": 88423
+      }
+    }
+  }
+}

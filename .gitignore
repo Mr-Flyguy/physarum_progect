@@ -21,3 +21,7 @@ path_cache/
 /paper_smoke/
 /paper_v3_results.zip
 /paper_v3_smoke_results.zip
+/results/v4/cache/
+/results/v4/errors/
+/results/v4/run_v4.log
+/results/v4_smoke/
